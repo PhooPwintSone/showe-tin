@@ -77,6 +77,38 @@ void main() {
     expect(find.text('Prices'), findsOneWidget);
 
     await tester.scrollUntilVisible(
+      find.text('Unit Rates'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 Kyat'), findsOneWidget);
+    expect(find.text('1 Pe'), findsOneWidget);
+    expect(find.text('1 Yway'), findsOneWidget);
+    expect(find.text('0.5 Yway'), findsOneWidget);
+    // 9,300,000 / 16 pe = 581,250 MMK per pe.
+    expect(find.textContaining('581,250 MMK'), findsWidgets);
+
+    await tester.ensureVisible(find.text('Open gold calculator'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open gold calculator'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gold Unit Calculator'), findsOneWidget);
+    expect(find.textContaining('9,300,000 MMK / kyat'), findsOneWidget);
+    expect(find.text('1 ရွေး'), findsOneWidget);
+
+    await tester.tap(find.text('MMK → Weight'));
+    await tester.pumpAndSettle();
+    // 500,000 MMK at 9,300,000 per kyat = 6.88 yway.
+    expect(find.text('0 ကျပ် 0 ပဲ 6.88 ရွေး'), findsOneWidget);
+
+    Navigator.of(tester.element(find.text('Gold Unit Calculator'))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Gold Unit Calculator'), findsNothing);
+
+    await tester.scrollUntilVisible(
       find.text('7-Day Gold Trend'),
       260,
       scrollable: find.byType(Scrollable).first,

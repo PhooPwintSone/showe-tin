@@ -65,6 +65,11 @@ is a collection of unrelated Flutter projects, not a workspace.
 - The Prices dashboard renders `GoldPriceTrendChartCard` (fl_chart) below the
   ticker cards, switching between 16 Pe Yay, 15 Pe Yay, and Global series from
   `GoldPriceState.sortedHistory`.
+- `MyanmarGoldCalculator.getUnitRates(...)` derives 1 kyat / pe / yway / 0.5
+  yway MMK prices; `weightForBudget(...)` is the reverse (MMK → weight).
+  `QuickUnitRateGrid` renders the four live unit cards with a 16/15 toggle and
+  `GoldUnitConverterSheet` handles presets, Kyat/Pe/Yway steppers, alot kyay,
+  and reverse mode. Both read the live rates passed down from `PricesPage`.
 - Currency/unit are stored per row (`USD`/`per ounce`, `MMK`/`per tical`).
 
 ## Commands

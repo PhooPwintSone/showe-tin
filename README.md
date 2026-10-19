@@ -13,6 +13,10 @@ works without a network connection.
   between 16 Pe Yay, 15 Pe Yay, and global series, with a gold gradient fill,
   compact axis labels, touch tooltips, and a 7-day change badge. Each refresh
   appends/updates today's history row and prunes the window to seven days.
+- **Unit rates & calculator** — four live MMK cards for 1 kyat, 1 pe, 1 yway,
+  and 0.5 yway with a 16 / 15 Pe Yay toggle, plus a bottom-sheet calculator with
+  quick presets (1 yway → 1 kyat), Kyat/Pe/Yway steppers, optional alot kyay,
+  and a reverse "MMK → Weight" mode.
 - **Design Showcase** — 12 seeded jewellery pieces across six categories with
   gold quality, Kyat/Pe/Yway weight, craftsmanship notes, shop links, and
   persisted bookmarks.

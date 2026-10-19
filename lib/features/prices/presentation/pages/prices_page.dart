@@ -9,7 +9,9 @@ import 'package:shwe_tin/core/utils/app_formatters.dart';
 import 'package:shwe_tin/features/prices/presentation/cubit/gold_price_cubit.dart';
 import 'package:shwe_tin/features/prices/presentation/cubit/gold_price_state.dart';
 import 'package:shwe_tin/features/prices/presentation/widgets/gold_price_trend_chart_card.dart';
+import 'package:shwe_tin/features/prices/presentation/widgets/gold_unit_converter_sheet.dart';
 import 'package:shwe_tin/features/prices/presentation/widgets/price_card.dart';
+import 'package:shwe_tin/features/prices/presentation/widgets/quick_unit_rate_grid.dart';
 
 class PricesPage extends StatelessWidget {
   const PricesPage({super.key});
@@ -85,9 +87,19 @@ class PricesPage extends StatelessWidget {
               if (state.fifteenPeYayPrice != null)
                 PriceCard(price: state.fifteenPeYayPrice!),
               const SizedBox(height: 24),
+              if (state.sixteenPeYayPrice != null) ...[
+                QuickUnitRateGrid(
+                  sixteenPeYayRate: state.sixteenPeYayPrice!.sellPrice,
+                  fifteenPeYayRate: state.fifteenPeYayPrice?.sellPrice,
+                ),
+                const SizedBox(height: 24),
+              ],
               GoldPriceTrendChartCard(entries: state.sortedHistory),
               const SizedBox(height: 22),
-              const _CalculatorHint(),
+              _CalculatorHint(
+                sixteenPeYayRate: state.sixteenPeYayPrice?.sellPrice,
+                fifteenPeYayRate: state.fifteenPeYayPrice?.sellPrice,
+              ),
               const SizedBox(height: 22),
               Text(
                 'Reference rates only. Local shop quotes may vary with weight, '
@@ -275,53 +287,77 @@ class _InlineError extends StatelessWidget {
 }
 
 class _CalculatorHint extends StatelessWidget {
-  const _CalculatorHint();
+  const _CalculatorHint({this.sixteenPeYayRate, this.fifteenPeYayRate});
+
+  final double? sixteenPeYayRate;
+  final double? fifteenPeYayRate;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final rate = sixteenPeYayRate;
+    final canConvert = rate != null;
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              height: 44,
-              width: 44,
-              decoration: BoxDecoration(
-                color: AppPallete.gold.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: canConvert
+            ? () => showGoldUnitConverterSheet(
+                context,
+                sixteenPeYayRate: rate,
+                fifteenPeYayRate: fifteenPeYayRate,
+              )
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                height: 44,
+                width: 44,
+                decoration: BoxDecoration(
+                  color: AppPallete.gold.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.calculate_outlined,
+                  color: AppPallete.gold,
+                ),
               ),
-              child: const Icon(
-                Icons.calculate_outlined,
-                color: AppPallete.gold,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Weight-based estimates',
-                    style: textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kyat / Pe / Yway calculator',
+                      style: textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Open a design to see its bullion value from Kyat / Pe / '
-                    'Yway weight and the current 16 or 15 Pe Yay rate.',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: textTheme.bodySmall?.color?.withValues(alpha: 0.6),
-                      height: 1.4,
+                    const SizedBox(height: 3),
+                    Text(
+                      'Tap to convert any weight into MMK, or work backwards '
+                      'from a budget at the live 16 or 15 Pe Yay rate.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: textTheme.bodySmall?.color?.withValues(
+                          alpha: 0.6,
+                        ),
+                        height: 1.4,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: canConvert
+                    ? AppPallete.gold
+                    : textTheme.bodySmall?.color?.withValues(alpha: 0.3),
+              ),
+            ],
+          ),
         ),
       ),
     );

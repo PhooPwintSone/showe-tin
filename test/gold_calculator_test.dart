@@ -131,6 +131,85 @@ void main() {
     });
   });
 
+  group('MyanmarGoldCalculator unit rates', () {
+    test('breaks a kyat rate into pe and yway for Yangon', () {
+      final units = MyanmarGoldCalculator.getUnitRates(oneKyatRate: 1280000);
+
+      expect(units.oneKyatMmk, 1280000);
+      expect(units.onePeMmk, 80000);
+      expect(units.oneYwayMmk, 10000);
+      expect(units.halfYwayMmk, 5000);
+      expect(units.standard, YwayStandard.yangon128);
+    });
+
+    test('uses the Upper Myanmar yway count when requested', () {
+      final units = MyanmarGoldCalculator.getUnitRates(
+        oneKyatRate: 1200000,
+        standard: YwayStandard.upperMyanmar120,
+      );
+
+      expect(units.onePeMmk, 75000);
+      expect(units.oneYwayMmk, 10000);
+      expect(units.halfYwayMmk, 5000);
+    });
+
+    test('rejects a non-positive kyat rate', () {
+      expect(
+        () => MyanmarGoldCalculator.getUnitRates(oneKyatRate: 0),
+        throwsArgumentError,
+      );
+    });
+  });
+
+  group('MyanmarGoldCalculator reverse conversion', () {
+    test('converts a budget back into kyat, pe, and yway', () {
+      final weight = MyanmarGoldCalculator.weightForBudget(
+        budgetMmk: 9300000,
+        oneKyatRate: 9300000,
+      );
+
+      expect(weight.kyat, 1);
+      expect(weight.pe, 0);
+      expect(weight.yway, 0);
+    });
+
+    test('splits a fractional budget into pe', () {
+      final weight = MyanmarGoldCalculator.weightForBudget(
+        budgetMmk: 9300000 / 16,
+        oneKyatRate: 9300000,
+      );
+
+      expect(weight.kyat, 0);
+      expect(weight.pe, 1);
+      expect(weight.yway, 0);
+    });
+
+    test('returns an empty weight for a non-positive budget', () {
+      final weight = MyanmarGoldCalculator.weightForBudget(
+        budgetMmk: 0,
+        oneKyatRate: 9300000,
+      );
+
+      expect(weight.toDecimalKyat(), 0);
+    });
+
+    test('splits a decimal kyat into the traditional breakdown', () {
+      final weight = MyanmarGoldCalculator.decimalKyatToWeight(1.5);
+
+      expect(weight.kyat, 1);
+      expect(weight.pe, 8);
+      expect(weight.yway, 0);
+    });
+
+    test('carries an overflowing pe into the next kyat', () {
+      final weight = MyanmarGoldCalculator.decimalKyatToWeight(0.9999999);
+
+      expect(weight.kyat, 1);
+      expect(weight.pe, 0);
+      expect(weight.yway, 0);
+    });
+  });
+
   group('GoldPrice changes', () {
     test('computes absolute and percentage movement', () {
       final price = _price(

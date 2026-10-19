@@ -4,6 +4,8 @@
 /// usable from domain code, tests, and widgets.
 library;
 
+import 'dart:math' as math;
+
 /// Gold purity grades used by the Yangon market.
 enum GoldQuality {
   sixteenPeYay('16 Pe Yay', '၁၆ ပဲရည်'),
@@ -140,9 +142,111 @@ class GoldPriceBreakdown {
   final bool usedDerivedFifteenPeYayRate;
 }
 
+/// Per-unit MMK prices derived from a single kyat (tical) rate.
+class UnitRateSummary {
+  const UnitRateSummary({
+    required this.oneKyatMmk,
+    required this.onePeMmk,
+    required this.oneYwayMmk,
+    required this.halfYwayMmk,
+    required this.standard,
+  });
+
+  final double oneKyatMmk;
+  final double onePeMmk;
+  final double oneYwayMmk;
+
+  /// Half a yway — `တစ်ခြမ်း / ၀.၅ ရွေး`.
+  final double halfYwayMmk;
+
+  final YwayStandard standard;
+}
+
 abstract final class MyanmarGoldCalculator {
   /// Fallback conversion when no explicit 15 Pe Yay row exists in Hive.
   static const double fifteenToSixteenRatio = 15 / 16;
+
+  /// Breaks a single kyat (tical) rate down into pe / yway unit prices.
+  static UnitRateSummary getUnitRates({
+    required double oneKyatRate,
+    YwayStandard standard = YwayStandard.yangon128,
+  }) {
+    if (oneKyatRate <= 0) {
+      throw ArgumentError.value(
+        oneKyatRate,
+        'oneKyatRate',
+        'must be greater than zero',
+      );
+    }
+
+    final onePeMmk = oneKyatRate / MyanmarGoldWeight.pePerKyat;
+    final oneYwayMmk = oneKyatRate / standard.ywayPerKyat;
+
+    return UnitRateSummary(
+      oneKyatMmk: oneKyatRate,
+      onePeMmk: onePeMmk,
+      oneYwayMmk: oneYwayMmk,
+      halfYwayMmk: oneYwayMmk / 2,
+      standard: standard,
+    );
+  }
+
+  /// Reverse calculation: how much gold [budgetMmk] buys at [oneKyatRate].
+  static MyanmarGoldWeight weightForBudget({
+    required double budgetMmk,
+    required double oneKyatRate,
+    YwayStandard standard = YwayStandard.yangon128,
+  }) {
+    if (oneKyatRate <= 0) {
+      throw ArgumentError.value(
+        oneKyatRate,
+        'oneKyatRate',
+        'must be greater than zero',
+      );
+    }
+    if (budgetMmk <= 0) {
+      return MyanmarGoldWeight(standard: standard);
+    }
+    return decimalKyatToWeight(budgetMmk / oneKyatRate, standard: standard);
+  }
+
+  /// Splits a decimal-kyat amount into whole kyat / pe / yway.
+  static MyanmarGoldWeight decimalKyatToWeight(
+    double decimalKyat, {
+    YwayStandard standard = YwayStandard.yangon128,
+  }) {
+    if (decimalKyat <= 0) {
+      return MyanmarGoldWeight(standard: standard);
+    }
+
+    var kyat = decimalKyat.floorToDouble();
+    var remainder = decimalKyat - kyat;
+    var pe = (remainder * MyanmarGoldWeight.pePerKyat).floorToDouble();
+    remainder -= pe / MyanmarGoldWeight.pePerKyat;
+    var yway = _roundTo(remainder * standard.ywayPerKyat, 2);
+
+    // Carry tiny floating-point overshoots back up the ladder.
+    if (yway >= standard.ywayPerPe) {
+      yway -= standard.ywayPerPe;
+      pe += 1;
+    }
+    if (pe >= MyanmarGoldWeight.pePerKyat) {
+      pe -= MyanmarGoldWeight.pePerKyat;
+      kyat += 1;
+    }
+
+    return MyanmarGoldWeight(
+      kyat: kyat,
+      pe: pe,
+      yway: yway,
+      standard: standard,
+    );
+  }
+
+  static double _roundTo(double value, int decimals) {
+    final factor = math.pow(10, decimals);
+    return (value * factor).round() / factor;
+  }
 
   /// Resolves the MMK-per-tical sell rate for [quality].
   ///
