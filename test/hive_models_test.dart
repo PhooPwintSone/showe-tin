@@ -7,6 +7,8 @@ import 'package:shwe_tin/core/constants/gold_constants.dart';
 import 'package:shwe_tin/core/utils/myanmar_gold_calculator.dart';
 import 'package:shwe_tin/features/designs/data/models/gold_design_model.dart';
 import 'package:shwe_tin/features/designs/data/models/gold_design_model_adapter.dart';
+import 'package:shwe_tin/features/prices/data/models/gold_price_history_entry_model.dart';
+import 'package:shwe_tin/features/prices/data/models/gold_price_history_entry_model_adapter.dart';
 import 'package:shwe_tin/features/prices/data/models/gold_price_model.dart';
 import 'package:shwe_tin/features/prices/data/models/gold_price_model_adapter.dart';
 import 'package:shwe_tin/features/shops/data/models/gold_shop_model.dart';
@@ -28,6 +30,9 @@ void main() {
     if (!Hive.isAdapterRegistered(2)) {
       Hive.registerAdapter(GoldDesignModelAdapter());
     }
+    if (!Hive.isAdapterRegistered(3)) {
+      Hive.registerAdapter(GoldPriceHistoryEntryModelAdapter());
+    }
   });
 
   tearDownAll(() async {
@@ -35,10 +40,13 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
-  test('manual Hive adapters round-trip all three models', () async {
+  test('manual Hive adapters round-trip all four models', () async {
     final pricesBox = await Hive.openBox<GoldPriceModel>('test_prices');
     final shopsBox = await Hive.openBox<GoldShopModel>('test_shops');
     final designsBox = await Hive.openBox<GoldDesignModel>('test_designs');
+    final historyBox = await Hive.openBox<GoldPriceHistoryEntryModel>(
+      'test_history',
+    );
 
     final price = GoldPriceModel(
       id: 'price_1',
@@ -83,9 +91,19 @@ void main() {
     await shopsBox.put(shop.id, shop);
     await designsBox.put(design.id, design);
 
+    final history = GoldPriceHistoryEntryModel(
+      id: 'history_20261019',
+      date: DateTime(2026, 10, 19),
+      globalUsdPerOunce: 4058,
+      myanmar16PeYayMmk: 9300000,
+      myanmar15PeYayMmk: 8650000,
+    );
+    await historyBox.put(history.id, history);
+
     final storedPrice = pricesBox.get(price.id)!;
     final storedShop = shopsBox.get(shop.id)!;
     final storedDesign = designsBox.get(design.id)!;
+    final storedHistory = historyBox.get(history.id)!;
 
     expect(storedPrice.sellPrice, 9300000);
     expect(storedPrice.updatedAt, DateTime(2026, 10, 19, 9));
@@ -96,5 +114,8 @@ void main() {
     expect(storedDesign.alotKyayYway, 4);
     expect(storedDesign.lattKhaMmk, 40000);
     expect(storedDesign.isFavorite, isTrue);
+    expect(storedHistory.date, DateTime(2026, 10, 19));
+    expect(storedHistory.globalUsdPerOunce, 4058);
+    expect(storedHistory.myanmar15PeYayMmk, 8650000);
   });
 }

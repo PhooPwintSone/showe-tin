@@ -9,6 +9,10 @@ works without a network connection.
 - **Prices & Home** — global gold (USD/oz) and Myanmar 16 Pe Yay / 15 Pe Yay
   rates per tical, buy/sell spreads, daily movement badges, last-updated time,
   and a locally simulated market refresh.
+- **7-Day Trend** — an `fl_chart` line chart under the ticker cards that toggles
+  between 16 Pe Yay, 15 Pe Yay, and global series, with a gold gradient fill,
+  compact axis labels, touch tooltips, and a 7-day change badge. Each refresh
+  appends/updates today's history row and prunes the window to seven days.
 - **Design Showcase** — 12 seeded jewellery pieces across six categories with
   gold quality, Kyat/Pe/Yway weight, craftsmanship notes, shop links, and
   persisted bookmarks.
@@ -31,7 +35,7 @@ Feature-first Clean Architecture under `lib/features/`:
 - `flutter_bloc` Cubits for state, `get_it` for dependency injection, and
   `fpdart` `Either<Failures, T>` for error handling.
 - Manual Hive `TypeAdapter`s (no code generation) for `GoldPriceModel`,
-  `GoldShopModel`, and `GoldDesignModel`.
+  `GoldShopModel`, `GoldDesignModel`, and `GoldPriceHistoryEntryModel`.
 - `LocalDataSeeder` populates empty Hive boxes on first launch.
 
 ## Run
@@ -54,4 +58,5 @@ flutter build windows --debug
 
 Seed data is only inserted when a box is empty. To re-seed after changing
 fixtures, clear the app data (or uninstall the app) and relaunch.
-# showe-tine
+
+# showe-tin

@@ -8,10 +8,28 @@ abstract final class AppFormatters {
     decimalDigits: 0,
   );
   static final DateFormat _timestamp = DateFormat('d MMM y · h:mm a');
+  static final DateFormat _weekday = DateFormat('EEE');
+  static final DateFormat _trendDay = DateFormat('EEE, d MMM');
 
   static String mmk(num value) => '${_mmk.format(value)} MMK';
 
   static String usd(num value) => _usd.format(value);
+
+  /// Compact MMK label for chart axes, e.g. `6.42M` or `640K`.
+  static String compactMmk(num value) {
+    final absolute = value.abs();
+    if (absolute >= 1000000) {
+      return '${(value / 1000000).toStringAsFixed(2)}M';
+    }
+    if (absolute >= 1000) {
+      return '${(value / 1000).toStringAsFixed(0)}K';
+    }
+    return value.toStringAsFixed(0);
+  }
+
+  static String weekdayShort(DateTime value) => _weekday.format(value);
+
+  static String trendDay(DateTime value) => _trendDay.format(value);
 
   static String price(num value, String currency) {
     return currency.toUpperCase() == 'USD' ? usd(value) : mmk(value);

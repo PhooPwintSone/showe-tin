@@ -8,6 +8,7 @@ import 'package:shwe_tin/core/theme/app_pallete.dart';
 import 'package:shwe_tin/core/utils/app_formatters.dart';
 import 'package:shwe_tin/features/prices/presentation/cubit/gold_price_cubit.dart';
 import 'package:shwe_tin/features/prices/presentation/cubit/gold_price_state.dart';
+import 'package:shwe_tin/features/prices/presentation/widgets/gold_price_trend_chart_card.dart';
 import 'package:shwe_tin/features/prices/presentation/widgets/price_card.dart';
 
 class PricesPage extends StatelessWidget {
@@ -83,6 +84,8 @@ class PricesPage extends StatelessWidget {
               const SizedBox(height: 12),
               if (state.fifteenPeYayPrice != null)
                 PriceCard(price: state.fifteenPeYayPrice!),
+              const SizedBox(height: 24),
+              GoldPriceTrendChartCard(entries: state.sortedHistory),
               const SizedBox(height: 22),
               const _CalculatorHint(),
               const SizedBox(height: 22),

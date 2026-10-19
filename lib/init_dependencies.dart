@@ -9,8 +9,11 @@ import 'package:shwe_tin/features/designs/data/repositories/gold_design_reposito
 import 'package:shwe_tin/features/designs/domain/repositories/gold_design_repository.dart';
 import 'package:shwe_tin/features/designs/domain/usecases/gold_design_usecases.dart';
 import 'package:shwe_tin/features/designs/presentation/cubit/gold_design_cubit.dart';
+import 'package:shwe_tin/features/prices/data/datasources/gold_price_history_local_datasource.dart';
+import 'package:shwe_tin/features/prices/data/datasources/gold_price_history_local_datasource_impl.dart';
 import 'package:shwe_tin/features/prices/data/datasources/gold_price_local_datasource.dart';
 import 'package:shwe_tin/features/prices/data/datasources/gold_price_local_datasource_impl.dart';
+import 'package:shwe_tin/features/prices/data/models/gold_price_history_entry_model.dart';
 import 'package:shwe_tin/features/prices/data/models/gold_price_model.dart';
 import 'package:shwe_tin/features/prices/data/repositories/gold_price_repository_impl.dart';
 import 'package:shwe_tin/features/prices/domain/repositories/gold_price_repository.dart';
@@ -30,24 +33,33 @@ Future<void> initDependencies({
   required Box<GoldPriceModel> pricesBox,
   required Box<GoldShopModel> shopsBox,
   required Box<GoldDesignModel> designsBox,
+  required Box<GoldPriceHistoryEntryModel> historyBox,
 }) async {
   serviceLocator
     ..registerSingleton<Box<GoldPriceModel>>(pricesBox)
     ..registerSingleton<Box<GoldShopModel>>(shopsBox)
     ..registerSingleton<Box<GoldDesignModel>>(designsBox)
+    ..registerSingleton<Box<GoldPriceHistoryEntryModel>>(historyBox)
     // Prices.
     ..registerFactory<GoldPriceLocalDatasource>(
       () => GoldPriceLocalDatasourceImpl(serviceLocator()),
     )
+    ..registerFactory<GoldPriceHistoryLocalDatasource>(
+      () => GoldPriceHistoryLocalDatasourceImpl(serviceLocator()),
+    )
     ..registerFactory<GoldPriceRepository>(
-      () => GoldPriceRepositoryImpl(serviceLocator()),
+      () => GoldPriceRepositoryImpl(serviceLocator(), serviceLocator()),
     )
     ..registerFactory<GetGoldPrices>(() => GetGoldPrices(serviceLocator()))
     ..registerFactory<RefreshGoldPrices>(
       () => RefreshGoldPrices(serviceLocator()),
     )
+    ..registerFactory<GetGoldPriceHistory>(
+      () => GetGoldPriceHistory(serviceLocator()),
+    )
     ..registerLazySingleton<GoldPriceCubit>(
-      () => GoldPriceCubit(serviceLocator(), serviceLocator()),
+      () =>
+          GoldPriceCubit(serviceLocator(), serviceLocator(), serviceLocator()),
     )
     // Shops.
     ..registerFactory<GoldShopLocalDatasource>(

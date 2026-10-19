@@ -9,6 +9,8 @@ import 'package:shwe_tin/core/seeder/local_data_seeder.dart';
 import 'package:shwe_tin/core/storage/hive_boxes.dart';
 import 'package:shwe_tin/features/designs/data/models/gold_design_model.dart';
 import 'package:shwe_tin/features/designs/data/models/gold_design_model_adapter.dart';
+import 'package:shwe_tin/features/prices/data/models/gold_price_history_entry_model.dart';
+import 'package:shwe_tin/features/prices/data/models/gold_price_history_entry_model_adapter.dart';
 import 'package:shwe_tin/features/prices/data/models/gold_price_model.dart';
 import 'package:shwe_tin/features/prices/data/models/gold_price_model_adapter.dart';
 import 'package:shwe_tin/features/shops/data/models/gold_shop_model.dart';
@@ -25,19 +27,29 @@ void main() {
     Hive.registerAdapter(GoldPriceModelAdapter());
     Hive.registerAdapter(GoldShopModelAdapter());
     Hive.registerAdapter(GoldDesignModelAdapter());
+    Hive.registerAdapter(GoldPriceHistoryEntryModelAdapter());
 
     final pricesBox = await Hive.openBox<GoldPriceModel>(HiveBoxes.goldPrices);
     final shopsBox = await Hive.openBox<GoldShopModel>(HiveBoxes.goldShops);
     final designsBox = await Hive.openBox<GoldDesignModel>(
       HiveBoxes.goldDesigns,
     );
+    final historyBox = await Hive.openBox<GoldPriceHistoryEntryModel>(
+      HiveBoxes.goldPriceHistory,
+    );
 
-    await LocalDataSeeder(pricesBox, shopsBox, designsBox).seedIfNeeded();
+    await LocalDataSeeder(
+      pricesBox,
+      shopsBox,
+      designsBox,
+      historyBox,
+    ).seedIfNeeded();
 
     await initDependencies(
       pricesBox: pricesBox,
       shopsBox: shopsBox,
       designsBox: designsBox,
+      historyBox: historyBox,
     );
   });
 
@@ -63,6 +75,18 @@ void main() {
     expect(find.textContaining('YANGON GOLD'), findsOneWidget);
     expect(find.textContaining(r'$4,058'), findsWidgets);
     expect(find.text('Prices'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('7-Day Gold Trend'),
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('7-Day Gold Trend'), findsOneWidget);
+    expect(find.text('16 Pe Yay (MMK)'), findsOneWidget);
+    expect(find.text('15 Pe Yay (MMK)'), findsOneWidget);
+    expect(find.text('Global (USD/oz)'), findsOneWidget);
 
     await tester.tap(find.text('Designs'));
     await tester.pumpAndSettle();

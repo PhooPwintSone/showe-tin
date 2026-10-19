@@ -50,6 +50,9 @@ dependencies:
   # Number and date formatting for prices and timestamps.
   intl: ^0.20.3
 
+  # Charts for the 7-day price trend (gold-gradient line chart).
+  fl_chart: ^1.2.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

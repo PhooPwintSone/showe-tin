@@ -1,6 +1,7 @@
 import 'package:shwe_tin/core/constants/gold_constants.dart';
 import 'package:shwe_tin/core/utils/myanmar_gold_calculator.dart';
 import 'package:shwe_tin/features/prices/domain/entities/gold_price.dart';
+import 'package:shwe_tin/features/prices/domain/entities/gold_price_history_entry.dart';
 
 enum GoldPriceStatus { initial, loading, success, failure }
 
@@ -8,6 +9,7 @@ class GoldPriceState {
   const GoldPriceState({
     required this.status,
     required this.prices,
+    this.history = const [],
     this.errorMessage,
     this.isRefreshing = false,
   });
@@ -18,6 +20,7 @@ class GoldPriceState {
 
   final GoldPriceStatus status;
   final List<GoldPrice> prices;
+  final List<GoldPriceHistoryEntry> history;
   final String? errorMessage;
   final bool isRefreshing;
 
@@ -29,6 +32,14 @@ class GoldPriceState {
 
   GoldPrice? get fifteenPeYayPrice =>
       _find(MarketType.myanmar, GoldQuality.fifteenPeYay.label);
+
+  /// History sorted oldest first, ready for a left-to-right trend chart.
+  List<GoldPriceHistoryEntry> get sortedHistory {
+    final sorted = [...history]..sort((a, b) => a.date.compareTo(b.date));
+    return sorted;
+  }
+
+  bool get hasHistory => history.length >= 2;
 
   /// Current MMK-per-tical sell rate for [quality], if a base rate exists.
   double? rateFor(GoldQuality quality) {
@@ -60,6 +71,7 @@ class GoldPriceState {
   GoldPriceState copyWith({
     GoldPriceStatus? status,
     List<GoldPrice>? prices,
+    List<GoldPriceHistoryEntry>? history,
     String? errorMessage,
     bool clearError = false,
     bool? isRefreshing,
@@ -67,6 +79,7 @@ class GoldPriceState {
     return GoldPriceState(
       status: status ?? this.status,
       prices: prices ?? this.prices,
+      history: history ?? this.history,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
       isRefreshing: isRefreshing ?? this.isRefreshing,
     );

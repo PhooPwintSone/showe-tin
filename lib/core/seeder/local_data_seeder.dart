@@ -1,15 +1,27 @@
+import 'dart:math';
+
 import 'package:hive/hive.dart';
 
 import 'package:shwe_tin/core/constants/gold_constants.dart';
 import 'package:shwe_tin/core/utils/myanmar_gold_calculator.dart';
 import 'package:shwe_tin/features/designs/data/models/gold_design_model.dart';
+import 'package:shwe_tin/features/prices/data/models/gold_price_history_entry_model.dart';
 import 'package:shwe_tin/features/prices/data/models/gold_price_model.dart';
+import 'package:shwe_tin/features/prices/domain/entities/gold_price_history_entry.dart';
 import 'package:shwe_tin/features/shops/data/models/gold_shop_model.dart';
 
 /// Seeds realistic reference data only when a box is empty. Runs before
 /// dependency injection so every repository starts with usable local data.
 class LocalDataSeeder {
-  const LocalDataSeeder(this._pricesBox, this._shopsBox, this._designsBox);
+  const LocalDataSeeder(
+    this._pricesBox,
+    this._shopsBox,
+    this._designsBox,
+    this._historyBox,
+  );
+
+  /// Rolling window rendered by the 7-day trend chart.
+  static const int historyWindowDays = 7;
 
   static const String aungThamardiId = 'shop_aung_thamardi';
   static const String shweNanTawId = 'shop_shwe_nan_taw';
@@ -63,6 +75,7 @@ class LocalDataSeeder {
   final Box<GoldPriceModel> _pricesBox;
   final Box<GoldShopModel> _shopsBox;
   final Box<GoldDesignModel> _designsBox;
+  final Box<GoldPriceHistoryEntryModel> _historyBox;
 
   Future<void> seedIfNeeded() async {
     if (_pricesBox.isEmpty) await _seedPrices();
@@ -72,6 +85,7 @@ class LocalDataSeeder {
     } else {
       await _upgradeDesignPricing();
     }
+    if (_historyBox.isEmpty) await _seedHistory();
   }
 
   Future<void> _seedPrices() async {
@@ -391,6 +405,89 @@ class LocalDataSeeder {
 
     await _designsBox.putAll({for (final design in designs) design.id: design});
   }
+
+  /// Builds the initial 7-day window ending today.
+  ///
+  /// Values walk backwards from the live rates so the newest point always
+  /// lines up with the ticker cards, avoiding a false spike on first launch.
+  Future<void> _seedHistory() async {
+    final global = _findLive(MarketType.global, GoldGrades.twentyFourKarat);
+    final sixteen = _findLive(
+      MarketType.myanmar,
+      GoldQuality.sixteenPeYay.label,
+    );
+    if (global == null || sixteen == null) return;
+
+    final fifteen = _findLive(
+      MarketType.myanmar,
+      GoldQuality.fifteenPeYay.label,
+    );
+
+    final today = GoldPriceHistoryEntry.dateOnly(DateTime.now());
+    final random = Random(today.year * 10000 + today.month * 100 + today.day);
+
+    final globalSeries = _buildSeries(
+      latest: global.sellPrice,
+      volatility: 0.004,
+      step: 0.5,
+      random: random,
+    );
+    final sixteenSeries = _buildSeries(
+      latest: sixteen.sellPrice,
+      volatility: 0.006,
+      step: 1000,
+      random: random,
+    );
+    final fifteenSeries = _buildSeries(
+      latest: fifteen?.sellPrice ?? sixteen.sellPrice * 15 / 16,
+      volatility: 0.006,
+      step: 1000,
+      random: random,
+    );
+
+    final entries = <GoldPriceHistoryEntryModel>[
+      for (var i = 0; i < historyWindowDays; i++)
+        GoldPriceHistoryEntryModel(
+          id: GoldPriceHistoryEntry.idForDate(
+            today.subtract(Duration(days: historyWindowDays - 1 - i)),
+          ),
+          date: today.subtract(Duration(days: historyWindowDays - 1 - i)),
+          globalUsdPerOunce: globalSeries[i],
+          myanmar16PeYayMmk: sixteenSeries[i],
+          myanmar15PeYayMmk: fifteenSeries[i],
+        ),
+    ];
+
+    await _historyBox.putAll({for (final entry in entries) entry.id: entry});
+  }
+
+  /// Walks a small random delta backwards from [latest]; index 0 is the oldest.
+  List<double> _buildSeries({
+    required double latest,
+    required double volatility,
+    required double step,
+    required Random random,
+  }) {
+    final values = List<double>.filled(historyWindowDays, latest);
+    var value = latest;
+    for (var i = historyWindowDays - 2; i >= 0; i--) {
+      final delta = latest * (random.nextDouble() * 2 - 1) * volatility;
+      value = _roundTo(max(step, value - delta), step);
+      values[i] = value;
+    }
+    return values;
+  }
+
+  GoldPriceModel? _findLive(String marketType, String goldGrade) {
+    for (final price in _pricesBox.values) {
+      if (price.marketType == marketType && price.goldGrade == goldGrade) {
+        return price;
+      }
+    }
+    return null;
+  }
+
+  double _roundTo(double value, double step) => (value / step).round() * step;
 
   Future<void> _upgradeDesignPricing() async {
     final updates = <String, GoldDesignModel>{};

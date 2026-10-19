@@ -12,7 +12,7 @@ is a collection of unrelated Flutter projects, not a workspace.
 - Presentation uses **flutter_bloc Cubits**; DI is **get_it**
   (`lib/init_dependencies.dart`); fallible operations return
   `Either<Failures, T>` via **fpdart**.
-- Bootstrap order is `main.dart` → Hive init/adapters → open 3 boxes →
+- Bootstrap order is `main.dart` → Hive init/adapters → open 4 boxes →
   `LocalDataSeeder.seedIfNeeded()` → `initDependencies()` → `runApp`.
 - `project-rules.md` is a verbatim copy of `../blog_app/project-rules.md`. Its
   Clean Architecture/BLoC/GetIt/no-codegen rules still apply, but its Supabase,
@@ -21,15 +21,15 @@ is a collection of unrelated Flutter projects, not a workspace.
 
 ## Hive persistence
 
-- Boxes: `gold_prices_box`, `gold_shops_box`, `gold_designs_box`
-  (`lib/core/storage/hive_boxes.dart`).
+- Boxes: `gold_prices_box`, `gold_shops_box`, `gold_designs_box`,
+  `gold_price_history_box` (`lib/core/storage/hive_boxes.dart`).
 - Project rules forbid code generation. All adapters are **manual**
-  (`TypeAdapter`, typeIds 0/1/2) and registered in `main.dart`; there are no
+  (`TypeAdapter`, typeIds 0/1/2/3) and registered in `main.dart`; there are no
   `.g.dart` files. Adding a model requires: model, manual adapter, typeId
   registration, box open, DI registration, and seed data.
 - `LocalDataSeeder` seeds only when a box is empty (3 price rows, 6 shops,
-  12 designs). Existing box data survives code changes — delete app data
-  (or the box) to force reseeding after changing seed fixtures.
+  12 designs, 7 history days). Existing box data survives code changes — delete
+  app data (or the box) to force reseeding after changing seed fixtures.
 - When the designs box is non-empty, `LocalDataSeeder` runs an upgrade pass
   that fills `alotKyay*`/`lattKhaMmk` on known seeded ids whose pricing is
   still zero, without touching favourites or user-added designs. Adapter
@@ -57,6 +57,14 @@ is a collection of unrelated Flutter projects, not a workspace.
 - Price "refresh" is simulated locally in `GoldPriceRepositoryImpl` (random
   movement stored as previous buy/sell). There is no network layer; keep it
   working offline.
+- `GoldPriceHistoryEntry` (adapter typeId 3) is one row per calendar day; its id
+  is `GoldPriceHistoryEntry.idForDate(...)`. Each refresh upserts today's row
+  from the live sell prices and prunes the box to the last 7 days. Seed values
+  walk backwards from the live rates so the newest chart point matches the
+  ticker cards.
+- The Prices dashboard renders `GoldPriceTrendChartCard` (fl_chart) below the
+  ticker cards, switching between 16 Pe Yay, 15 Pe Yay, and Global series from
+  `GoldPriceState.sortedHistory`.
 - Currency/unit are stored per row (`USD`/`per ounce`, `MMK`/`per tical`).
 
 ## Commands
