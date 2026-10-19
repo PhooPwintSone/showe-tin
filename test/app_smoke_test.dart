@@ -1,0 +1,114 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hive/hive.dart';
+
+import 'package:shwe_tin/app/app.dart';
+import 'package:shwe_tin/core/seeder/local_data_seeder.dart';
+import 'package:shwe_tin/core/storage/hive_boxes.dart';
+import 'package:shwe_tin/features/designs/data/models/gold_design_model.dart';
+import 'package:shwe_tin/features/designs/data/models/gold_design_model_adapter.dart';
+import 'package:shwe_tin/features/prices/data/models/gold_price_model.dart';
+import 'package:shwe_tin/features/prices/data/models/gold_price_model_adapter.dart';
+import 'package:shwe_tin/features/shops/data/models/gold_shop_model.dart';
+import 'package:shwe_tin/features/shops/data/models/gold_shop_model_adapter.dart';
+import 'package:shwe_tin/init_dependencies.dart';
+
+void main() {
+  late Directory tempDir;
+
+  setUpAll(() async {
+    tempDir = await Directory.systemTemp.createTemp('shwe_tin_app_test');
+    Hive.init(tempDir.path);
+
+    Hive.registerAdapter(GoldPriceModelAdapter());
+    Hive.registerAdapter(GoldShopModelAdapter());
+    Hive.registerAdapter(GoldDesignModelAdapter());
+
+    final pricesBox = await Hive.openBox<GoldPriceModel>(HiveBoxes.goldPrices);
+    final shopsBox = await Hive.openBox<GoldShopModel>(HiveBoxes.goldShops);
+    final designsBox = await Hive.openBox<GoldDesignModel>(
+      HiveBoxes.goldDesigns,
+    );
+
+    await LocalDataSeeder(pricesBox, shopsBox, designsBox).seedIfNeeded();
+
+    await initDependencies(
+      pricesBox: pricesBox,
+      shopsBox: shopsBox,
+      designsBox: designsBox,
+    );
+  });
+
+  // No Hive.close() here: this test runs inside the widget-test fake async
+  // zone, where pending box I/O (e.g. the favourite write) may never complete.
+  // The isolate and its temp directory are discarded when the test exits.
+  tearDownAll(() {
+    if (tempDir.existsSync()) {
+      try {
+        tempDir.deleteSync(recursive: true);
+      } on FileSystemException {
+        // Windows may still hold the box files; the temp folder is disposable.
+      }
+    }
+  });
+
+  testWidgets('seeded app renders prices and opens a design detail', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const ShweTinApp());
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('YANGON GOLD'), findsOneWidget);
+    expect(find.textContaining(r'$4,058'), findsWidgets);
+    expect(find.text('Prices'), findsOneWidget);
+
+    await tester.tap(find.text('Designs'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gold Design Showcase'), findsOneWidget);
+
+    await tester.tap(find.text('Classic Mon Necklace').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Traditional weight'), findsOneWidget);
+    expect(find.text('Estimated total price'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).last, const Offset(0, -280));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1.13 kyat equivalent'), findsWidgets);
+
+    await tester.scrollUntilVisible(
+      find.text('TOTAL ESTIMATED PRICE'),
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Base Gold Value'), findsOneWidget);
+    expect(find.text('Alot Kyay Cost'), findsOneWidget);
+    expect(find.text('Latt Kha Fee'), findsOneWidget);
+    expect(find.textContaining('10,462,500 MMK'), findsOneWidget);
+    expect(find.textContaining('12,035,625 MMK'), findsOneWidget);
+
+    final appBarFavorite = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byIcon(Icons.bookmark_border_rounded),
+    );
+    expect(appBarFavorite, findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(appBarFavorite);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.bookmark_rounded),
+      ),
+      findsOneWidget,
+    );
+  });
+}
