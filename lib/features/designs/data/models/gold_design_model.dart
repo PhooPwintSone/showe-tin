@@ -5,6 +5,7 @@ class GoldDesignModel {
     required this.id,
     required this.shopId,
     required this.title,
+    this.titleMy = '',
     required this.category,
     required this.goldQuality,
     required this.kyat,
@@ -22,6 +23,7 @@ class GoldDesignModel {
   final String id;
   final String shopId;
   final String title;
+  final String titleMy;
   final String category;
   final String goldQuality;
   final double kyat;
@@ -40,6 +42,7 @@ class GoldDesignModel {
       id: id,
       shopId: shopId,
       title: title,
+      titleMy: titleMy,
       category: category,
       goldQuality: goldQuality,
       kyat: kyat,
@@ -60,6 +63,7 @@ class GoldDesignModel {
       id: design.id,
       shopId: design.shopId,
       title: design.title,
+      titleMy: design.titleMy,
       category: design.category,
       goldQuality: design.goldQuality,
       kyat: design.kyat,
@@ -79,6 +83,7 @@ class GoldDesignModel {
     String? id,
     String? shopId,
     String? title,
+    String? titleMy,
     String? category,
     String? goldQuality,
     double? kyat,
@@ -96,6 +101,7 @@ class GoldDesignModel {
       id: id ?? this.id,
       shopId: shopId ?? this.shopId,
       title: title ?? this.title,
+      titleMy: titleMy ?? this.titleMy,
       category: category ?? this.category,
       goldQuality: goldQuality ?? this.goldQuality,
       kyat: kyat ?? this.kyat,

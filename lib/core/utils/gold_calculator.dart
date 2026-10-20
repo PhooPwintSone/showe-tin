@@ -17,22 +17,34 @@ abstract final class GoldCalculator {
     return MyanmarGoldWeight(kyat: kyat, pe: pe, yway: yway).toDecimalKyat();
   }
 
-  static String weightLabel(GoldDesign design) {
+  static String weightLabel(GoldDesign design, {bool myanmar = false}) {
+    final units = myanmar
+        ? (kyat: 'ကျပ်', pe: 'ပဲ', yway: 'ရွေး')
+        : (kyat: 'Kyat', pe: 'Pe', yway: 'Yway');
+    String number(double value) {
+      final formatted = AppFormatters.weightNumber(value);
+      return myanmar ? AppFormatters.toMyanmarDigits(formatted) : formatted;
+    }
+
     final parts = <String>[];
     if (design.kyat > 0) {
-      parts.add('${AppFormatters.weightNumber(design.kyat)} Kyat');
+      parts.add('${number(design.kyat)} ${units.kyat}');
     }
     if (design.pe > 0) {
-      parts.add('${AppFormatters.weightNumber(design.pe)} Pe');
+      parts.add('${number(design.pe)} ${units.pe}');
     }
     if (design.yway > 0) {
-      parts.add('${AppFormatters.weightNumber(design.yway)} Yway');
+      parts.add('${number(design.yway)} ${units.yway}');
     }
-    return parts.isEmpty ? '0 Kyat' : parts.join(' · ');
+    return parts.isEmpty ? '${number(0)} ${units.kyat}' : parts.join(' · ');
   }
 
-  static String weightInKyatLabel(GoldDesign design) {
-    return '${design.weightInKyat.toStringAsFixed(2)} kyat equivalent';
+  static String weightInKyatLabel(GoldDesign design, {bool myanmar = false}) {
+    final value = design.weightInKyat.toStringAsFixed(2);
+    if (myanmar) {
+      return 'ကျပ် ${AppFormatters.toMyanmarDigits(value)} နှင့် ညီမျှသည်';
+    }
+    return '$value kyat equivalent';
   }
 
   /// Myanmar gold prices are quoted per tical (kyat thar), so the item's

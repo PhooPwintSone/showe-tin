@@ -1,6 +1,19 @@
 import 'package:intl/intl.dart';
 
 abstract final class AppFormatters {
+  static const List<String> _myanmarDigits = [
+    '၀',
+    '၁',
+    '၂',
+    '၃',
+    '၄',
+    '၅',
+    '၆',
+    '၇',
+    '၈',
+    '၉',
+  ];
+
   static final NumberFormat _mmk = NumberFormat('#,##0', 'en_US');
   static final NumberFormat _usd = NumberFormat.currency(
     locale: 'en_US',
@@ -50,5 +63,16 @@ abstract final class AppFormatters {
   static String weightNumber(double value) {
     if (value == value.roundToDouble()) return value.toInt().toString();
     return value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
+  /// Converts ASCII digits to Myanmar digits (`0` → `၀`, … `9` → `၉`).
+  ///
+  /// MMK amounts deliberately stay in readable Latin digits; only traditional
+  /// weight labels are converted.
+  static String toMyanmarDigits(String input) {
+    return input.replaceAllMapped(
+      RegExp('[0-9]'),
+      (match) => _myanmarDigits[int.parse(match[0]!)],
+    );
   }
 }

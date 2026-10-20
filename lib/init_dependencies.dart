@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 import 'package:hive/hive.dart';
 
 import 'package:shwe_tin/core/common/cubits/theme_cubit.dart';
+import 'package:shwe_tin/core/localization/language_cubit.dart';
 import 'package:shwe_tin/features/designs/data/datasources/gold_design_local_datasource.dart';
 import 'package:shwe_tin/features/designs/data/datasources/gold_design_local_datasource_impl.dart';
 import 'package:shwe_tin/features/designs/data/models/gold_design_model.dart';
@@ -34,6 +35,7 @@ Future<void> initDependencies({
   required Box<GoldShopModel> shopsBox,
   required Box<GoldDesignModel> designsBox,
   required Box<GoldPriceHistoryEntryModel> historyBox,
+  Box<dynamic>? settingsBox,
 }) async {
   serviceLocator
     ..registerSingleton<Box<GoldPriceModel>>(pricesBox)
@@ -85,5 +87,6 @@ Future<void> initDependencies({
       () => GoldDesignCubit(serviceLocator(), serviceLocator()),
     )
     // App-wide UI state.
-    ..registerLazySingleton<ThemeCubit>(ThemeCubit.new);
+    ..registerLazySingleton<ThemeCubit>(ThemeCubit.new)
+    ..registerLazySingleton<LanguageCubit>(() => LanguageCubit(settingsBox));
 }

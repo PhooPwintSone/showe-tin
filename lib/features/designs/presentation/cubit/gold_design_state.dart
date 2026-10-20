@@ -9,6 +9,7 @@ class GoldDesignState {
     required this.designs,
     this.selectedCategory = 'All',
     this.errorMessage,
+    this.isRefreshing = false,
   });
 
   factory GoldDesignState.initial() {
@@ -19,6 +20,9 @@ class GoldDesignState {
   final List<GoldDesign> designs;
   final String selectedCategory;
   final String? errorMessage;
+  final bool isRefreshing;
+
+  bool get isLoading => status == GoldDesignStatus.loading;
 
   List<String> get categories => ['All', ...GoldCategories.all];
 
@@ -50,12 +54,14 @@ class GoldDesignState {
     String? selectedCategory,
     String? errorMessage,
     bool clearError = false,
+    bool? isRefreshing,
   }) {
     return GoldDesignState(
       status: status ?? this.status,
       designs: designs ?? this.designs,
       selectedCategory: selectedCategory ?? this.selectedCategory,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+      isRefreshing: isRefreshing ?? this.isRefreshing,
     );
   }
 }

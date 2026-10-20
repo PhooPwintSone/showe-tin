@@ -6,6 +6,26 @@ library;
 
 import 'dart:math' as math;
 
+const List<String> _myanmarDigitChars = [
+  '၀',
+  '၁',
+  '၂',
+  '၃',
+  '၄',
+  '၅',
+  '၆',
+  '၇',
+  '၈',
+  '၉',
+];
+
+String _myanmarDigits(String input) {
+  return input.replaceAllMapped(
+    RegExp('[0-9]'),
+    (match) => _myanmarDigitChars[int.parse(match[0]!)],
+  );
+}
+
 /// Gold purity grades used by the Yangon market.
 enum GoldQuality {
   sixteenPeYay('16 Pe Yay', '၁၆ ပဲရည်'),
@@ -75,8 +95,15 @@ class MyanmarGoldWeight {
   double toGrams() => toDecimalKyat() * gramsPerKyat;
 
   /// Example: `1 ကျပ် 4 ပဲ 2.5 ရွေး`.
-  String toBurmeseString() {
-    return '${_format(kyat)} ကျပ် ${_format(pe)} ပဲ ${_format(yway)} ရွေး';
+  ///
+  /// Pass [myanmarDigits] to render `၁ ကျပ် ၄ ပဲ ၂.၅ ရွေး` instead.
+  String toBurmeseString({bool myanmarDigits = false}) {
+    String format(double value) {
+      final formatted = _format(value);
+      return myanmarDigits ? _myanmarDigits(formatted) : formatted;
+    }
+
+    return '${format(kyat)} ကျပ် ${format(pe)} ပဲ ${format(yway)} ရွေး';
   }
 
   String toEnglishString() {

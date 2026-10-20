@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:shwe_tin/core/common/widgets/change_badge.dart';
+import 'package:shwe_tin/core/localization/app_strings.dart';
 import 'package:shwe_tin/core/theme/app_pallete.dart';
 import 'package:shwe_tin/core/utils/app_formatters.dart';
 import 'package:shwe_tin/features/prices/domain/entities/gold_price.dart';
@@ -14,7 +15,8 @@ class PriceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final title = price.isGlobal ? 'Global Gold' : 'Myanmar Gold';
+    final tr = context.tr;
+    final title = price.isGlobal ? tr.globalGoldPrice : tr.myanmarGoldPrice;
     final icon = price.isGlobal
         ? Icons.public_rounded
         : Icons.account_balance_rounded;
@@ -52,13 +54,19 @@ class PriceCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
+                          height: 1.35,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${price.goldGrade} · ${price.unit}',
+                        '${tr.goldGrade(price.goldGrade)} · '
+                        '${tr.unitLabel(price.unit)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: textTheme.bodySmall?.copyWith(
                           color: textTheme.bodySmall?.color?.withValues(
                             alpha: 0.58,
@@ -83,7 +91,7 @@ class PriceCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _RateColumn(
-                    label: 'Buy',
+                    label: tr.buy,
                     value: price.buyPrice,
                     currency: price.currency,
                     change: price.buyChange,
@@ -98,7 +106,7 @@ class PriceCard extends StatelessWidget {
                 const SizedBox(width: 16),
                 Expanded(
                   child: _RateColumn(
-                    label: 'Sell',
+                    label: tr.sell,
                     value: price.sellPrice,
                     currency: price.currency,
                     change: price.sellChange,
@@ -118,13 +126,15 @@ class PriceCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Updated ${AppFormatters.timestamp(price.updatedAt)}',
+                    '${tr.lastUpdated} · '
+                    '${AppFormatters.timestamp(price.updatedAt)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.labelSmall?.copyWith(
                       color: textTheme.bodySmall?.color?.withValues(
                         alpha: 0.55,
                       ),
+                      height: 1.4,
                     ),
                   ),
                 ),
@@ -165,6 +175,7 @@ class _RateColumn extends StatelessWidget {
             color: textTheme.bodySmall?.color?.withValues(alpha: 0.55),
             fontWeight: FontWeight.w700,
             letterSpacing: 1,
+            height: 1.4,
           ),
         ),
         const SizedBox(height: 4),

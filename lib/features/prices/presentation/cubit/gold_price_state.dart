@@ -24,6 +24,8 @@ class GoldPriceState {
   final String? errorMessage;
   final bool isRefreshing;
 
+  bool get isLoading => status == GoldPriceStatus.loading;
+
   GoldPrice? get globalPrice =>
       _find(MarketType.global, GoldGrades.twentyFourKarat);
 

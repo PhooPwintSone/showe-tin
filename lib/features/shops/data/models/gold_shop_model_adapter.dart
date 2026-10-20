@@ -17,8 +17,11 @@ class GoldShopModelAdapter extends TypeAdapter<GoldShopModel> {
     return GoldShopModel(
       id: fields[0] as String,
       name: fields[1] as String,
+      nameMy: (fields[7] as String?) ?? '',
       township: fields[2] as String,
+      townshipMy: (fields[8] as String?) ?? '',
       address: fields[3] as String,
+      addressMy: (fields[9] as String?) ?? '',
       phone: fields[4] as String,
       openingHours: fields[5] as String,
       imageUrl: fields[6] as String,
@@ -28,7 +31,7 @@ class GoldShopModelAdapter extends TypeAdapter<GoldShopModel> {
   @override
   void write(BinaryWriter writer, GoldShopModel obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(10)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -42,6 +45,12 @@ class GoldShopModelAdapter extends TypeAdapter<GoldShopModel> {
       ..writeByte(5)
       ..write(obj.openingHours)
       ..writeByte(6)
-      ..write(obj.imageUrl);
+      ..write(obj.imageUrl)
+      ..writeByte(7)
+      ..write(obj.nameMy)
+      ..writeByte(8)
+      ..write(obj.townshipMy)
+      ..writeByte(9)
+      ..write(obj.addressMy);
   }
 }

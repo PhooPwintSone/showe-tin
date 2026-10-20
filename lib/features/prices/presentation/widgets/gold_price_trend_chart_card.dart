@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import 'package:shwe_tin/core/common/widgets/change_badge.dart';
+import 'package:shwe_tin/core/localization/app_strings.dart';
 import 'package:shwe_tin/core/theme/app_pallete.dart';
 import 'package:shwe_tin/core/utils/app_formatters.dart';
 import 'package:shwe_tin/features/prices/domain/entities/gold_price_history_entry.dart';
@@ -18,6 +19,12 @@ enum GoldPriceTrendSeries {
 
   final String label;
   final String currency;
+
+  String labelFor(AppStrings tr) => switch (this) {
+    GoldPriceTrendSeries.sixteenPeYay => tr.seriesSixteen,
+    GoldPriceTrendSeries.fifteenPeYay => tr.seriesFifteen,
+    GoldPriceTrendSeries.global => tr.seriesGlobal,
+  };
 
   double valueOf(GoldPriceHistoryEntry entry) => switch (this) {
     GoldPriceTrendSeries.sixteenPeYay => entry.myanmar16PeYayMmk,
@@ -47,6 +54,7 @@ class _GoldPriceTrendChartCardState extends State<GoldPriceTrendChartCard> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final muted = textTheme.bodySmall?.color?.withValues(alpha: 0.6);
+    final tr = context.tr;
     final entries = widget.entries;
     final values = entries.map(_series.valueOf).toList(growable: false);
 
@@ -69,16 +77,17 @@ class _GoldPriceTrendChartCardState extends State<GoldPriceTrendChartCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '7-Day Gold Trend',
+                        tr.sevenDayGoldTrend,
                         style: textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
+                          height: 1.4,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         entries.isEmpty
-                            ? 'Waiting for local history'
-                            : 'Daily close · ${entries.length} sessions',
+                            ? tr.waitingForHistory
+                            : tr.dailyCloseSessions(entries.length),
                         style: textTheme.labelSmall?.copyWith(color: muted),
                       ),
                     ],
@@ -99,7 +108,7 @@ class _GoldPriceTrendChartCardState extends State<GoldPriceTrendChartCard> {
               children: [
                 for (final series in GoldPriceTrendSeries.values)
                   ChoiceChip(
-                    label: Text(series.label),
+                    label: Text(series.labelFor(tr)),
                     selected: _series == series,
                     onSelected: (_) => setState(() => _series = series),
                   ),
@@ -294,6 +303,7 @@ class _EmptyTrend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final tr = context.tr;
 
     return SizedBox(
       height: 190,
@@ -307,12 +317,12 @@ class _EmptyTrend extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Not enough history yet',
+            tr.notEnoughHistory,
             style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 4),
           Text(
-            'Refresh the local rates to build the 7-day trend.',
+            tr.refreshForTrend,
             textAlign: TextAlign.center,
             style: textTheme.bodySmall?.copyWith(
               color: textTheme.bodySmall?.color?.withValues(alpha: 0.6),

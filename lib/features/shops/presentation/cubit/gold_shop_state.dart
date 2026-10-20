@@ -9,6 +9,7 @@ class GoldShopState {
     this.query = '',
     this.selectedTownship,
     this.errorMessage,
+    this.isRefreshing = false,
   });
 
   factory GoldShopState.initial() {
@@ -20,6 +21,9 @@ class GoldShopState {
   final String query;
   final String? selectedTownship;
   final String? errorMessage;
+  final bool isRefreshing;
+
+  bool get isLoading => status == GoldShopStatus.loading;
 
   List<String> get townships {
     final values = shops.map((shop) => shop.township).toSet().toList()..sort();
@@ -34,8 +38,11 @@ class GoldShopState {
       final matchesQuery =
           normalizedQuery.isEmpty ||
           shop.name.toLowerCase().contains(normalizedQuery) ||
+          shop.nameMy.toLowerCase().contains(normalizedQuery) ||
           shop.township.toLowerCase().contains(normalizedQuery) ||
-          shop.address.toLowerCase().contains(normalizedQuery);
+          shop.townshipMy.toLowerCase().contains(normalizedQuery) ||
+          shop.address.toLowerCase().contains(normalizedQuery) ||
+          shop.addressMy.toLowerCase().contains(normalizedQuery);
       return matchesTownship && matchesQuery;
     }).toList();
   }
@@ -55,6 +62,7 @@ class GoldShopState {
     bool clearTownship = false,
     String? errorMessage,
     bool clearError = false,
+    bool? isRefreshing,
   }) {
     return GoldShopState(
       status: status ?? this.status,
@@ -64,6 +72,7 @@ class GoldShopState {
           ? null
           : selectedTownship ?? this.selectedTownship,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
+      isRefreshing: isRefreshing ?? this.isRefreshing,
     );
   }
 }

@@ -77,13 +77,70 @@ class LocalDataSeeder {
   final Box<GoldDesignModel> _designsBox;
   final Box<GoldPriceHistoryEntryModel> _historyBox;
 
+  /// Myanmar Unicode fixtures for the six seeded shops.
+  static const Map<String, ({String name, String township, String address})>
+  _shopLocalizations = {
+    aungThamardiId: (
+      name: 'အောင်သမာဓိ ရွှေဆိုင်',
+      township: 'ပန်းဘဲတန်း',
+      address: 'အမှတ် ၂၃၃၊ ရွှေဘုံသာလမ်း၊ ပန်းဘဲတန်းမြို့နယ်၊ ရန်ကုန်',
+    ),
+    shweNanTawId: (
+      name: 'ရွှေနန်းတော်',
+      township: 'လသာ',
+      address: 'အမှတ် ၁၂၈၊ မဟာဗန္ဓုလလမ်း၊ လသာမြို့နယ်၊ ရန်ကုန်',
+    ),
+    zweHtetId: (
+      name: 'ဇွဲထက် ရွှေနှင့် ကျောက်မျက်',
+      township: 'ဗဟန်း',
+      address: 'အမှတ် ၄၅၊ ကမ္ဘာအေးဘုရားလမ်း၊ ဗဟန်းမြို့နယ်၊ ရန်ကုန်',
+    ),
+    tateSeinId: (
+      name: 'တိတ်စိန် ရွှေဆိုင်',
+      township: 'ကမာရွတ်',
+      address: 'အမှတ် ၇၇၊ ပြည်လမ်း၊ ကမာရွတ်မြို့နယ်၊ ရန်ကုန်',
+    ),
+    seinMyintId: (
+      name: 'စိန်မြင့် ရွှေဆိုင်',
+      township: 'အလုံ',
+      address: 'အမှတ် ၁၂၊ ကမ်းနားလမ်း၊ အလုံမြို့နယ်၊ ရန်ကုန်',
+    ),
+    kyawWinId: (
+      name: 'ကျော်ဝင်း ရွှေဆိုင်',
+      township: 'မင်္ဂလာတောင်ညွန့်',
+      address:
+          'အမှတ် ၈၈၊ ဗိုလ်ချုပ်အောင်ဆန်းလမ်း၊ မင်္ဂလာတောင်ညွန့်မြို့နယ်၊ ရန်ကုန်',
+    ),
+  };
+
+  /// Myanmar Unicode titles for the twelve seeded designs.
+  static const Map<String, String> _designLocalizations = {
+    'design_royal_peacock_ring': 'တော်ဝင်ဒေါင်းလက်စွပ်',
+    'design_hmwe_pendant': 'မှုံဆွဲသီး',
+    'design_classic_mon_necklace': 'မွန်ရိုးရာဆွဲကြိုး',
+    'design_diamond_cut_bangle': 'စိန်ပွတ်လက်ကောက်',
+    'design_ruby_eye_earrings': 'ပတ္တမြားမျက်လုံးနားကပ်',
+    'design_serpentine_bracelet': 'မြွေကွေးဟန်းချိန်း',
+    'design_padauk_bloom_ring': 'ပိတောက်ပွင့်လက်စွပ်',
+    'design_maha_bandula_chain': 'မဟာဗန္ဓုလဆွဲကြိုး',
+    'design_golden_lotus_pendant': 'ရွှေကြာဆွဲသီး',
+    'design_royal_nine_gem_bangle': 'တော်ဝင်နဝရတ်လက်ကောက်',
+    'design_twinkle_hoop_earrings': 'တဝင်းတဝင်းနားကပ်',
+    'design_heritage_link_bracelet': 'အမွေအနှစ်ဟန်းချိန်း',
+  };
+
   Future<void> seedIfNeeded() async {
     if (_pricesBox.isEmpty) await _seedPrices();
-    if (_shopsBox.isEmpty) await _seedShops();
+    if (_shopsBox.isEmpty) {
+      await _seedShops();
+    } else {
+      await _upgradeShopLocalization();
+    }
     if (_designsBox.isEmpty) {
       await _seedDesigns();
     } else {
       await _upgradeDesignPricing();
+      await _upgradeDesignLocalization();
     }
     if (_historyBox.isEmpty) await _seedHistory();
   }
@@ -137,8 +194,11 @@ class LocalDataSeeder {
       const GoldShopModel(
         id: aungThamardiId,
         name: 'Aung Thamardi Gold Shop',
+        nameMy: 'အောင်သမာဓိ ရွှေဆိုင်',
         township: 'Pabedan',
+        townshipMy: 'ပန်းဘဲတန်း',
         address: 'No. 233, Shwe Bontha Street, Pabedan Township, Yangon',
+        addressMy: 'အမှတ် ၂၃၃၊ ရွှေဘုံသာလမ်း၊ ပန်းဘဲတန်းမြို့နယ်၊ ရန်ကုန်',
         phone: '09 2500 12345',
         openingHours: '9:00 AM – 6:00 PM',
         imageUrl: '',
@@ -146,8 +206,11 @@ class LocalDataSeeder {
       const GoldShopModel(
         id: shweNanTawId,
         name: 'Shwe Nan Taw Gold',
+        nameMy: 'ရွှေနန်းတော်',
         township: 'Latha',
+        townshipMy: 'လသာ',
         address: 'No. 128, Maha Bandula Road, Latha Township, Yangon',
+        addressMy: 'အမှတ် ၁၂၈၊ မဟာဗန္ဓုလလမ်း၊ လသာမြို့နယ်၊ ရန်ကုန်',
         phone: '09 4500 23456',
         openingHours: '9:30 AM – 7:00 PM',
         imageUrl: '',
@@ -155,8 +218,11 @@ class LocalDataSeeder {
       const GoldShopModel(
         id: zweHtetId,
         name: 'Zwe Htet Gold & Jewellery',
+        nameMy: 'ဇွဲထက် ရွှေနှင့် ကျောက်မျက်',
         township: 'Bahan',
+        townshipMy: 'ဗဟန်း',
         address: 'No. 45, Kaba Aye Pagoda Road, Bahan Township, Yangon',
+        addressMy: 'အမှတ် ၄၅၊ ကမ္ဘာအေးဘုရားလမ်း၊ ဗဟန်းမြို့နယ်၊ ရန်ကုန်',
         phone: '09 7300 34567',
         openingHours: '10:00 AM – 8:00 PM',
         imageUrl: '',
@@ -164,8 +230,11 @@ class LocalDataSeeder {
       const GoldShopModel(
         id: tateSeinId,
         name: 'Tate Sein Gold Shop',
+        nameMy: 'တိတ်စိန် ရွှေဆိုင်',
         township: 'Kamayut',
+        townshipMy: 'ကမာရွတ်',
         address: 'No. 77, Pyay Road, Kamayut Township, Yangon',
+        addressMy: 'အမှတ် ၇၇၊ ပြည်လမ်း၊ ကမာရွတ်မြို့နယ်၊ ရန်ကုန်',
         phone: '09 5100 45678',
         openingHours: '9:00 AM – 7:30 PM',
         imageUrl: '',
@@ -173,8 +242,11 @@ class LocalDataSeeder {
       const GoldShopModel(
         id: seinMyintId,
         name: 'Sein Myint Gold',
+        nameMy: 'စိန်မြင့် ရွှေဆိုင်',
         township: 'Ahlone',
+        townshipMy: 'အလုံ',
         address: 'No. 12, Strand Road, Ahlone Township, Yangon',
+        addressMy: 'အမှတ် ၁၂၊ ကမ်းနားလမ်း၊ အလုံမြို့နယ်၊ ရန်ကုန်',
         phone: '09 8600 56789',
         openingHours: '9:00 AM – 6:30 PM',
         imageUrl: '',
@@ -182,10 +254,15 @@ class LocalDataSeeder {
       const GoldShopModel(
         id: kyawWinId,
         name: 'Kyaw Win Gold',
+        nameMy: 'ကျော်ဝင်း ရွှေဆိုင်',
         township: 'Mingalar Taung Nyunt',
+        townshipMy: 'မင်္ဂလာတောင်ညွန့်',
         address:
             'No. 88, Bogyoke Aung San Road, Mingalar Taung Nyunt Township, '
             'Yangon',
+        addressMy:
+            'အမှတ် ၈၈၊ ဗိုလ်ချုပ်အောင်ဆန်းလမ်း၊ '
+            'မင်္ဂလာတောင်ညွန့်မြို့နယ်၊ ရန်ကုန်',
         phone: '09 9700 67890',
         openingHours: '9:30 AM – 7:00 PM',
         imageUrl: '',
@@ -201,6 +278,7 @@ class LocalDataSeeder {
         id: 'design_royal_peacock_ring',
         shopId: aungThamardiId,
         title: 'Royal Peacock Ring',
+        titleMy: 'တော်ဝင်ဒေါင်းလက်စွပ်',
         category: GoldCategories.rings,
         goldQuality: GoldQuality.sixteenPeYay.label,
         kyat: 0,
@@ -218,6 +296,7 @@ class LocalDataSeeder {
         id: 'design_hmwe_pendant',
         shopId: shweNanTawId,
         title: 'Hmwe Pendant',
+        titleMy: 'မှုံဆွဲသီး',
         category: GoldCategories.pendants,
         goldQuality: GoldQuality.fifteenPeYay.label,
         kyat: 0,
@@ -235,6 +314,7 @@ class LocalDataSeeder {
         id: 'design_classic_mon_necklace',
         shopId: shweNanTawId,
         title: 'Classic Mon Necklace',
+        titleMy: 'မွန်ရိုးရာဆွဲကြိုး',
         category: GoldCategories.necklaces,
         goldQuality: GoldQuality.sixteenPeYay.label,
         kyat: 1,
@@ -252,6 +332,7 @@ class LocalDataSeeder {
         id: 'design_diamond_cut_bangle',
         shopId: zweHtetId,
         title: 'Diamond-Cut Bangle',
+        titleMy: 'စိန်ပွတ်လက်ကောက်',
         category: GoldCategories.bangles,
         goldQuality: GoldQuality.sixteenPeYay.label,
         kyat: 0,
@@ -269,6 +350,7 @@ class LocalDataSeeder {
         id: 'design_ruby_eye_earrings',
         shopId: aungThamardiId,
         title: 'Ruby Eye Earrings',
+        titleMy: 'ပတ္တမြားမျက်လုံးနားကပ်',
         category: GoldCategories.earrings,
         goldQuality: GoldQuality.fifteenPeYay.label,
         kyat: 0,
@@ -286,6 +368,7 @@ class LocalDataSeeder {
         id: 'design_serpentine_bracelet',
         shopId: zweHtetId,
         title: 'Serpentine Bracelet',
+        titleMy: 'မြွေကွေးဟန်းချိန်း',
         category: GoldCategories.bracelets,
         goldQuality: GoldQuality.sixteenPeYay.label,
         kyat: 0,
@@ -303,6 +386,7 @@ class LocalDataSeeder {
         id: 'design_padauk_bloom_ring',
         shopId: tateSeinId,
         title: 'Padauk Bloom Ring',
+        titleMy: 'ပိတောက်ပွင့်လက်စွပ်',
         category: GoldCategories.rings,
         goldQuality: GoldQuality.fifteenPeYay.label,
         kyat: 0,
@@ -320,6 +404,7 @@ class LocalDataSeeder {
         id: 'design_maha_bandula_chain',
         shopId: shweNanTawId,
         title: 'Maha Bandula Chain',
+        titleMy: 'မဟာဗန္ဓုလဆွဲကြိုး',
         category: GoldCategories.necklaces,
         goldQuality: GoldQuality.sixteenPeYay.label,
         kyat: 1,
@@ -337,6 +422,7 @@ class LocalDataSeeder {
         id: 'design_golden_lotus_pendant',
         shopId: seinMyintId,
         title: 'Golden Lotus Pendant',
+        titleMy: 'ရွှေကြာဆွဲသီး',
         category: GoldCategories.pendants,
         goldQuality: GoldQuality.sixteenPeYay.label,
         kyat: 0,
@@ -354,6 +440,7 @@ class LocalDataSeeder {
         id: 'design_royal_nine_gem_bangle',
         shopId: aungThamardiId,
         title: 'Royal Nine-Gem Bangle',
+        titleMy: 'တော်ဝင်နဝရတ်လက်ကောက်',
         category: GoldCategories.bangles,
         goldQuality: GoldQuality.fifteenPeYay.label,
         kyat: 0,
@@ -371,6 +458,7 @@ class LocalDataSeeder {
         id: 'design_twinkle_hoop_earrings',
         shopId: tateSeinId,
         title: 'Twinkle Hoop Earrings',
+        titleMy: 'တဝင်းတဝင်းနားကပ်',
         category: GoldCategories.earrings,
         goldQuality: GoldQuality.sixteenPeYay.label,
         kyat: 0,
@@ -388,6 +476,7 @@ class LocalDataSeeder {
         id: 'design_heritage_link_bracelet',
         shopId: kyawWinId,
         title: 'Heritage Link Bracelet',
+        titleMy: 'အမွေအနှစ်ဟန်းချိန်း',
         category: GoldCategories.bracelets,
         goldQuality: GoldQuality.fifteenPeYay.label,
         kyat: 0,
@@ -509,6 +598,46 @@ class LocalDataSeeder {
         alotKyayYway: defaults.yway,
         lattKhaMmk: defaults.lattKhaMmk,
       );
+    }
+
+    if (updates.isNotEmpty) {
+      await _designsBox.putAll(updates);
+    }
+  }
+
+  /// Backfills Myanmar shop names onto records written before the language
+  /// switcher existed. Unknown / user-added shops are left untouched.
+  Future<void> _upgradeShopLocalization() async {
+    final updates = <String, GoldShopModel>{};
+
+    for (final shop in _shopsBox.values) {
+      final localized = _shopLocalizations[shop.id];
+      if (localized == null) continue;
+      if (shop.nameMy == localized.name &&
+          shop.townshipMy == localized.township &&
+          shop.addressMy == localized.address) {
+        continue;
+      }
+      updates[shop.id] = shop.copyWith(
+        nameMy: localized.name,
+        townshipMy: localized.township,
+        addressMy: localized.address,
+      );
+    }
+
+    if (updates.isNotEmpty) {
+      await _shopsBox.putAll(updates);
+    }
+  }
+
+  /// Backfills Myanmar design titles without disturbing favourites.
+  Future<void> _upgradeDesignLocalization() async {
+    final updates = <String, GoldDesignModel>{};
+
+    for (final design in _designsBox.values) {
+      final titleMy = _designLocalizations[design.id];
+      if (titleMy == null || design.titleMy == titleMy) continue;
+      updates[design.id] = design.copyWith(titleMy: titleMy);
     }
 
     if (updates.isNotEmpty) {

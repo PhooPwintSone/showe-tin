@@ -81,7 +81,7 @@ abstract final class AppTheme {
           backgroundColor: AppPallete.gold,
           foregroundColor: AppPallete.onyx,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, height: 1.45),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -92,10 +92,16 @@ abstract final class AppTheme {
           foregroundColor: AppPallete.gold,
           side: const BorderSide(color: AppPallete.gold),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, height: 1.45),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppPallete.gold,
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, height: 1.45),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -132,6 +138,7 @@ abstract final class AppTheme {
           color: scheme.onSurface,
           fontSize: 12,
           fontWeight: FontWeight.w600,
+          height: 1.45,
         ),
         showCheckmark: false,
       ),

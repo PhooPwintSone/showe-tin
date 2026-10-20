@@ -12,7 +12,13 @@ class GoldShopCubit extends Cubit<GoldShopState> {
   Future<void> loadShops() async {
     if (state.status == GoldShopStatus.loading) return;
 
-    emit(state.copyWith(status: GoldShopStatus.loading, clearError: true));
+    emit(
+      state.copyWith(
+        status: GoldShopStatus.loading,
+        isRefreshing: true,
+        clearError: true,
+      ),
+    );
     final result = await _getGoldShops(const NoParam());
     if (isClosed) return;
 
@@ -20,6 +26,7 @@ class GoldShopCubit extends Cubit<GoldShopState> {
       (failure) => emit(
         state.copyWith(
           status: GoldShopStatus.failure,
+          isRefreshing: false,
           errorMessage: failure.message,
         ),
       ),
@@ -27,6 +34,7 @@ class GoldShopCubit extends Cubit<GoldShopState> {
         state.copyWith(
           status: GoldShopStatus.success,
           shops: shops,
+          isRefreshing: false,
           clearError: true,
         ),
       ),

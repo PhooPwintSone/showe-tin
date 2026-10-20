@@ -26,6 +26,7 @@ Future<void> main() async {
   final historyBox = await Hive.openBox<GoldPriceHistoryEntryModel>(
     HiveBoxes.goldPriceHistory,
   );
+  final settingsBox = await Hive.openBox<dynamic>(HiveBoxes.appSettings);
 
   await LocalDataSeeder(
     pricesBox,
@@ -39,6 +40,7 @@ Future<void> main() async {
     shopsBox: shopsBox,
     designsBox: designsBox,
     historyBox: historyBox,
+    settingsBox: settingsBox,
   );
 
   runApp(const ShweTinApp());

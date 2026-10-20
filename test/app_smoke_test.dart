@@ -5,20 +5,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 
 import 'package:shwe_tin/app/app.dart';
+import 'package:shwe_tin/core/localization/language_cubit.dart';
 import 'package:shwe_tin/core/seeder/local_data_seeder.dart';
 import 'package:shwe_tin/core/storage/hive_boxes.dart';
 import 'package:shwe_tin/features/designs/data/models/gold_design_model.dart';
 import 'package:shwe_tin/features/designs/data/models/gold_design_model_adapter.dart';
+import 'package:shwe_tin/features/designs/presentation/widgets/design_card.dart';
 import 'package:shwe_tin/features/prices/data/models/gold_price_history_entry_model.dart';
 import 'package:shwe_tin/features/prices/data/models/gold_price_history_entry_model_adapter.dart';
 import 'package:shwe_tin/features/prices/data/models/gold_price_model.dart';
 import 'package:shwe_tin/features/prices/data/models/gold_price_model_adapter.dart';
+import 'package:shwe_tin/features/prices/presentation/widgets/home_price_skeleton.dart';
 import 'package:shwe_tin/features/shops/data/models/gold_shop_model.dart';
 import 'package:shwe_tin/features/shops/data/models/gold_shop_model_adapter.dart';
+import 'package:shwe_tin/features/shops/presentation/widgets/shop_card.dart';
 import 'package:shwe_tin/init_dependencies.dart';
 
 void main() {
   late Directory tempDir;
+  late Box<dynamic> settingsBox;
 
   setUpAll(() async {
     tempDir = await Directory.systemTemp.createTemp('shwe_tin_app_test');
@@ -37,6 +42,7 @@ void main() {
     final historyBox = await Hive.openBox<GoldPriceHistoryEntryModel>(
       HiveBoxes.goldPriceHistory,
     );
+    settingsBox = await Hive.openBox<dynamic>(HiveBoxes.appSettings);
 
     await LocalDataSeeder(
       pricesBox,
@@ -50,6 +56,7 @@ void main() {
       shopsBox: shopsBox,
       designsBox: designsBox,
       historyBox: historyBox,
+      settingsBox: settingsBox,
     );
   });
 
@@ -75,6 +82,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const ShweTinApp());
+
+    // First frame paints the shimmer skeleton while Hive loads.
+    expect(find.byType(HomePriceSkeleton), findsOneWidget);
+
     await tester.pumpAndSettle();
 
     expect(find.text('MARKET OVERVIEW'), findsOneWidget);
@@ -96,10 +107,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Quick Unit Reference'), findsOneWidget);
-    expect(find.text('1 Kyat'), findsOneWidget);
-    expect(find.text('1 Pe'), findsOneWidget);
-    expect(find.text('1 Yway'), findsOneWidget);
-    expect(find.text('0.5 Yway'), findsOneWidget);
+    expect(find.text('1 Kyat'), findsWidgets);
+    expect(find.text('1 Pe'), findsWidgets);
+    expect(find.text('1 Yway'), findsWidgets);
+    expect(find.text('0.5 Yway'), findsWidgets);
     // 9,300,000 / 16 pe = 581,250 MMK per pe.
     expect(find.textContaining('581,250 MMK'), findsWidgets);
 
@@ -212,5 +223,86 @@ void main() {
     await tester.tap(find.byTooltip('Gold calculator'));
     await tester.pumpAndSettle();
     expect(find.text('Gold Calculator'), findsOneWidget);
+
+    // The AppBar language pill switches the whole shell instantly and the
+    // choice is written to app_settings_box.
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('language_toggle_my')));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.text('ရွှေတွက်စက်'), findsWidgets);
+    expect(settingsBox.get(LanguageCubit.storageKey), 'my');
+
+    Future<void> tapNav(String label) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(BottomAppBar),
+          matching: find.text(label),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    // Every main tab and both detail sheets must lay out in Myanmar script.
+    await tapNav('ပင်မ (ရွှေဈေး)');
+    expect(find.text('ဈေးကွက်အခြေအနေ'), findsOneWidget);
+
+    await tapNav('ရွှေထည်ဒီဇိုင်းများ');
+    expect(find.text('ရွှေထည်ဒီဇိုင်း ပြခန်း'), findsOneWidget);
+    await tester.tap(find.byType(DesignCard).first);
+    await tester.pumpAndSettle();
+    expect(find.text('ဒီဇိုင်းအသေးစိတ်'), findsOneWidget);
+    expect(find.text('ရိုးရာရွှေချိန်'), findsOneWidget);
+    expect(find.text('ခန့်မှန်းစုစုပေါင်းတန်ဖိုး'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await tapNav('ရန်ကုန်ရွှေဆိုင်များ');
+    expect(
+      find.text('အမည်၊ လမ်း သို့မဟုတ် မြို့နယ်ဖြင့် ရှာပါ။'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(ShopCard).first);
+    await tester.pumpAndSettle();
+    expect(find.text('ဆိုင်အချက်အလက်'), findsOneWidget);
+    expect(find.text('လိပ်စာ'), findsOneWidget);
+    expect(find.text('ဖုန်း'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await tapNav('သိမ်းထားသည်များ');
+    expect(find.text('သိမ်းထားသည်များ'), findsWidgets);
+
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('language_toggle_en')));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.text('Saved Designs'), findsWidgets);
+    await tester.tap(find.byTooltip('Gold calculator'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gold Calculator'), findsOneWidget);
+    expect(settingsBox.get(LanguageCubit.storageKey), 'en');
+
+    // The same calculator must not overflow on a 320px-wide phone in Myanmar.
+    tester.view.physicalSize = const Size(320, 720);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('language_toggle_my')));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.text('ရွှေတွက်စက်'), findsWidgets);
+
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('language_toggle_en')));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    expect(settingsBox.get(LanguageCubit.storageKey), 'en');
   });
 }

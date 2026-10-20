@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:shwe_tin/core/common/widgets/app_refresh_indicator.dart';
 import 'package:shwe_tin/core/common/widgets/empty_state.dart';
 import 'package:shwe_tin/core/common/widgets/loader.dart';
 import 'package:shwe_tin/core/common/widgets/section_header.dart';
+import 'package:shwe_tin/core/localization/app_strings.dart';
 import 'package:shwe_tin/core/theme/app_pallete.dart';
 import 'package:shwe_tin/core/utils/app_formatters.dart';
 import 'package:shwe_tin/core/utils/myanmar_gold_calculator.dart';
@@ -98,17 +100,16 @@ class _GoldCalculatorScreenState extends State<GoldCalculatorScreen> {
         }
 
         final sixteenPeYayRate = state.sixteenPeYayPrice?.sellPrice;
+        final tr = context.tr;
         if (sixteenPeYayRate == null || sixteenPeYayRate <= 0) {
           return EmptyState(
             icon: Icons.calculate_outlined,
-            title: 'Live rate unavailable',
-            message:
-                'The 16 Pe Yay rate is missing from the local cache. Refresh '
-                'the market overview to unlock the calculator.',
+            title: tr.liveRateUnavailable,
+            message: tr.liveRateMissingMessage,
             action: FilledButton.icon(
               onPressed: () => context.read<GoldPriceCubit>().refreshPrices(),
               icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Refresh prices'),
+              label: Text(tr.refreshPrices),
             ),
           );
         }
@@ -128,14 +129,10 @@ class _GoldCalculatorScreenState extends State<GoldCalculatorScreen> {
         );
         final textTheme = Theme.of(context).textTheme;
 
-        return RefreshIndicator(
-          color: AppPallete.gold,
-          backgroundColor: Theme.of(
-            context,
-          ).colorScheme.surfaceContainerHighest,
-          onRefresh: context.read<GoldPriceCubit>().refreshPrices,
+        return AppRefreshIndicator(
+          onRefresh: () => _refreshCalculatorRates(context),
           child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
+            physics: kFeedScrollPhysics,
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
             children: [
               _RateBar(
@@ -150,8 +147,8 @@ class _GoldCalculatorScreenState extends State<GoldCalculatorScreen> {
               ),
               const SizedBox(height: 22),
               SectionHeader(
-                title: 'Quick Unit Reference',
-                subtitle: 'Live MMK per weight unit · tap to prefill',
+                title: tr.quickUnitReference,
+                subtitle: tr.liveMmkPerUnit,
                 trailing: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 9,
@@ -202,8 +199,7 @@ class _GoldCalculatorScreenState extends State<GoldCalculatorScreen> {
               ),
               const SizedBox(height: 22),
               Text(
-                'Reference rates only. Alot kyay and latt kha vary by shop. '
-                'All calculations run offline against the local Hive rate.',
+                tr.calculatorFooter,
                 textAlign: TextAlign.center,
                 style: textTheme.labelSmall?.copyWith(
                   color: textTheme.bodySmall?.color?.withValues(alpha: 0.45),
@@ -239,6 +235,8 @@ class _RateBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tr = context.tr;
+    final qualityLabel = tr.qualityLabel(quality.label);
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -278,11 +276,12 @@ class _RateBar extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'LIVE ${quality.label.toUpperCase()} RATE',
+                      tr.liveRateHeading(qualityLabel),
                       style: textTheme.labelSmall?.copyWith(
                         color: AppPallete.gold,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 0.9,
+                        height: 1.45,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -298,11 +297,12 @@ class _RateBar extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'per tical · ${quality.burmeseLabel}',
+                      tr.perTicalQuality(qualityLabel),
                       style: textTheme.labelSmall?.copyWith(
                         color: textTheme.bodySmall?.color?.withValues(
                           alpha: 0.65,
                         ),
+                        height: 1.45,
                       ),
                     ),
                   ],
@@ -335,7 +335,7 @@ class _RateBar extends StatelessWidget {
             children: [
               for (final option in GoldQuality.values)
                 _ToggleChip(
-                  label: '${option.label} (${option.burmeseLabel})',
+                  label: tr.qualityLabel(option.label),
                   selected: quality == option,
                   onTap: () => onQualityChanged(option),
                 ),
@@ -349,8 +349,8 @@ class _RateBar extends StatelessWidget {
               for (final option in YwayStandard.values)
                 _ToggleChip(
                   label: option == YwayStandard.yangon128
-                      ? '128 Yway (Yangon)'
-                      : '120 Yway (Upper Myanmar)',
+                      ? tr.ywayYangon
+                      : tr.ywayUpper,
                   selected: standard == option,
                   onTap: () => onStandardChanged(option),
                 ),
@@ -392,9 +392,18 @@ class _ToggleChip extends StatelessWidget {
       ),
       labelStyle: textTheme.labelSmall?.copyWith(
         fontSize: 11,
+        height: 1.45,
         fontWeight: FontWeight.w700,
         color: selected ? AppPallete.gold : null,
       ),
     );
   }
+}
+
+/// Pull-to-refresh on the calculator keeps the live rate banner and the unit
+/// reference cards in step with the market tab.
+Future<void> _refreshCalculatorRates(BuildContext context) async {
+  final cubit = context.read<GoldPriceCubit>();
+  await Future<void>.delayed(const Duration(milliseconds: 800));
+  await cubit.refreshPrices();
 }

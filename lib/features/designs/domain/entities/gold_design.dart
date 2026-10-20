@@ -1,3 +1,4 @@
+import 'package:shwe_tin/core/localization/app_language.dart';
 import 'package:shwe_tin/core/utils/myanmar_gold_calculator.dart';
 
 class GoldDesign {
@@ -5,6 +6,7 @@ class GoldDesign {
     required this.id,
     required this.shopId,
     required this.title,
+    this.titleMy = '',
     required this.category,
     required this.goldQuality,
     required this.kyat,
@@ -22,6 +24,10 @@ class GoldDesign {
   final String id;
   final String shopId;
   final String title;
+
+  /// Myanmar Unicode title, stored alongside the English fixture.
+  final String titleMy;
+
   final String category;
   final String goldQuality;
   final double kyat;
@@ -42,6 +48,12 @@ class GoldDesign {
 
   GoldQuality? get quality => GoldQuality.fromLabel(goldQuality);
 
+  /// Falls back to the English title when no Myanmar translation was stored.
+  String localizedName(AppLanguage language) {
+    if (language.isMyanmar && titleMy.trim().isNotEmpty) return titleMy;
+    return title;
+  }
+
   MyanmarGoldWeight get weight =>
       MyanmarGoldWeight(kyat: kyat, pe: pe, yway: yway);
 
@@ -55,6 +67,7 @@ class GoldDesign {
     String? id,
     String? shopId,
     String? title,
+    String? titleMy,
     String? category,
     String? goldQuality,
     double? kyat,
@@ -72,6 +85,7 @@ class GoldDesign {
       id: id ?? this.id,
       shopId: shopId ?? this.shopId,
       title: title ?? this.title,
+      titleMy: titleMy ?? this.titleMy,
       category: category ?? this.category,
       goldQuality: goldQuality ?? this.goldQuality,
       kyat: kyat ?? this.kyat,

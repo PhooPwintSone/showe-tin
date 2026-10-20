@@ -32,13 +32,15 @@ class GoldDesignModelAdapter extends TypeAdapter<GoldDesignModel> {
       alotKyayPe: (fields[12] as num?)?.toDouble() ?? 0,
       alotKyayYway: (fields[13] as num?)?.toDouble() ?? 0,
       lattKhaMmk: (fields[14] as num?)?.toDouble() ?? 0,
+      // Added with the en/my language switcher.
+      titleMy: (fields[15] as String?) ?? '',
     );
   }
 
   @override
   void write(BinaryWriter writer, GoldDesignModel obj) {
     writer
-      ..writeByte(15)
+      ..writeByte(16)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -68,6 +70,8 @@ class GoldDesignModelAdapter extends TypeAdapter<GoldDesignModel> {
       ..writeByte(13)
       ..write(obj.alotKyayYway)
       ..writeByte(14)
-      ..write(obj.lattKhaMmk);
+      ..write(obj.lattKhaMmk)
+      ..writeByte(15)
+      ..write(obj.titleMy);
   }
 }

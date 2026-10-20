@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:shwe_tin/core/localization/app_strings.dart';
 import 'package:shwe_tin/core/theme/app_pallete.dart';
 import 'package:shwe_tin/core/utils/app_formatters.dart';
 import 'package:shwe_tin/core/utils/myanmar_gold_calculator.dart';
@@ -24,31 +25,32 @@ class QuickUnitRateGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tr = context.tr;
     final specs = [
       _UnitSpec(
-        title: '1 Kyat',
-        burmese: '၁ ကျပ်သား',
+        title: tr.oneKyat,
+        burmese: tr.isMyanmar ? '1 Kyat' : '၁ ကျပ်သား',
         icon: Icons.workspace_premium_rounded,
         value: units.oneKyatMmk,
         weight: MyanmarGoldWeight(kyat: 1, standard: units.standard),
       ),
       _UnitSpec(
-        title: '1 Pe',
-        burmese: '၁ ပဲဖိုး',
+        title: tr.onePe,
+        burmese: tr.isMyanmar ? '1 Pe' : '၁ ပဲဖိုး',
         icon: Icons.circle_outlined,
         value: units.onePeMmk,
         weight: MyanmarGoldWeight(pe: 1, standard: units.standard),
       ),
       _UnitSpec(
-        title: '1 Yway',
-        burmese: '၁ ရွေးဖိုး',
+        title: tr.oneYway,
+        burmese: tr.isMyanmar ? '1 Yway' : '၁ ရွေးဖိုး',
         icon: Icons.radio_button_unchecked,
         value: units.oneYwayMmk,
         weight: MyanmarGoldWeight(yway: 1, standard: units.standard),
       ),
       _UnitSpec(
-        title: '0.5 Yway',
-        burmese: 'တစ်ခြမ်း',
+        title: tr.halfYway,
+        burmese: tr.isMyanmar ? '0.5 Yway' : 'တစ်ခြမ်း (၀.၅ ရွေး)',
         icon: Icons.remove_circle_outline,
         value: units.halfYwayMmk,
         weight: MyanmarGoldWeight(yway: 0.5, standard: units.standard),
@@ -127,6 +129,7 @@ class _UnitTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w800,
+                        height: 1.45,
                       ),
                     ),
                   ),
@@ -144,6 +147,7 @@ class _UnitTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.labelSmall?.copyWith(
                   color: textTheme.bodySmall?.color?.withValues(alpha: 0.6),
+                  height: 1.45,
                 ),
               ),
               FittedBox(

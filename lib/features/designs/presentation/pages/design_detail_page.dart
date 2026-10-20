@@ -3,7 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:shwe_tin/core/common/widgets/empty_state.dart';
 import 'package:shwe_tin/core/common/widgets/gold_image_placeholder.dart';
+import 'package:shwe_tin/core/common/widgets/language_toggle_button.dart';
 import 'package:shwe_tin/core/common/widgets/section_header.dart';
+import 'package:shwe_tin/core/localization/app_strings.dart';
 import 'package:shwe_tin/core/theme/app_pallete.dart';
 import 'package:shwe_tin/core/utils/app_formatters.dart';
 import 'package:shwe_tin/core/utils/gold_calculator.dart';
@@ -43,14 +45,19 @@ class DesignDetailPage extends StatelessWidget {
     return BlocBuilder<GoldDesignCubit, GoldDesignState>(
       builder: (context, designState) {
         final design = designState.designById(designId);
+        final tr = context.tr;
+        final language = context.appLanguage;
 
         if (design == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Design detail')),
-            body: const EmptyState(
+            appBar: AppBar(
+              title: Text(tr.designDetail),
+              actions: const [LanguageToggleButton(), SizedBox(width: 8)],
+            ),
+            body: EmptyState(
               icon: Icons.search_off_rounded,
-              title: 'Design not found',
-              message: 'This piece is no longer in the local catalogue.',
+              title: tr.designNotFound,
+              message: tr.designNotFoundMessage,
             ),
           );
         }
@@ -77,7 +84,7 @@ class DesignDetailPage extends StatelessWidget {
                       );
                 final image = GoldImagePlaceholder(
                   icon: _categoryIcon(design.category),
-                  label: design.category.toUpperCase(),
+                  label: tr.category(design.category).toUpperCase(),
                   height: 280,
                   borderRadius: const BorderRadius.vertical(
                     bottom: Radius.circular(32),
@@ -86,12 +93,13 @@ class DesignDetailPage extends StatelessWidget {
 
                 return Scaffold(
                   appBar: AppBar(
-                    title: const Text('Design detail'),
+                    title: Text(tr.designDetail),
                     actions: [
+                      const LanguageToggleButton(),
                       IconButton(
                         tooltip: design.isFavorite
-                            ? 'Remove from saved'
-                            : 'Save design',
+                            ? tr.removeFromSaved
+                            : tr.saveDesign,
                         onPressed: () => context
                             .read<GoldDesignCubit>()
                             .toggleFavorite(design.id),
@@ -117,32 +125,36 @@ class DesignDetailPage extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
                               children: [
                                 _Pill(
-                                  text: design.category,
+                                  text: tr.category(design.category),
                                   icon: _categoryIcon(design.category),
                                 ),
-                                const SizedBox(width: 8),
                                 _Pill(
-                                  text: design.goldQuality,
+                                  text: tr.qualityLabel(design.goldQuality),
                                   icon: Icons.verified_outlined,
                                 ),
                               ],
                             ),
                             const SizedBox(height: 14),
                             Text(
-                              design.title,
+                              design.localizedName(language),
                               style: Theme.of(context).textTheme.headlineMedium
                                   ?.copyWith(
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: -0.5,
+                                    height: 1.4,
                                   ),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'A locally catalogued piece from '
-                              '${shop?.name ?? 'a Yangon gold shop'}.',
+                              tr.locallyCatalogued(
+                                shop?.localizedName(language) ??
+                                    tr.fallbackShopName,
+                              ),
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(
                                     color: Theme.of(context)
@@ -150,28 +162,27 @@ class DesignDetailPage extends StatelessWidget {
                                         .bodyMedium
                                         ?.color
                                         ?.withValues(alpha: 0.62),
+                                    height: 1.5,
                                   ),
                             ),
                             const SizedBox(height: 20),
-                            _ShopLink(
-                              shop: shop,
-                              fallbackName: 'Yangon Gold Shop',
-                            ),
+                            _ShopLink(shop: shop),
                             const SizedBox(height: 26),
-                            const SectionHeader(
-                              title: 'Traditional weight',
-                              subtitle: '1 kyat = 16 pe · 1 pe = 8 yway',
+                            SectionHeader(
+                              title: tr.traditionalWeight,
+                              subtitle: tr.traditionalWeightSubtitle,
                             ),
                             const SizedBox(height: 12),
                             _WeightCard(design: design),
                             const SizedBox(height: 26),
                             SectionHeader(
-                              title: 'Estimated total price',
+                              title: tr.estimatedTotalPrice,
                               subtitle: breakdown == null
-                                  ? 'Waiting for a local ${design.goldQuality} rate'
-                                  : '${design.goldQuality} at '
-                                        '${AppFormatters.mmk(breakdown.activeRate)} / tical'
-                                        '${breakdown.usedDerivedFifteenPeYayRate ? ' · derived from 16 Pe Yay (15/16)' : ''}',
+                                  ? tr.waitingForRate(
+                                      tr.qualityLabel(design.goldQuality),
+                                    )
+                                  : '${tr.rateAt(tr.qualityLabel(design.goldQuality), AppFormatters.mmk(breakdown.activeRate))}'
+                                        '${breakdown.usedDerivedFifteenPeYayRate ? ' · ${tr.derivedFifteenFootnote}' : ''}',
                             ),
                             const SizedBox(height: 12),
                             _PriceReceiptCard(
@@ -210,14 +221,14 @@ class DesignDetailPage extends StatelessWidget {
                                     ),
                                   ),
                                   icon: const Icon(Icons.calculate_outlined),
-                                  label: const Text('Open in Calculator'),
+                                  label: Text(tr.openInCalculator),
                                 ),
                               ),
                             ],
                             const SizedBox(height: 26),
-                            const SectionHeader(
-                              title: 'Craftsmanship / အလျော့တွက်',
-                              subtitle: 'Making charge and waste factor note',
+                            SectionHeader(
+                              title: tr.craftsmanship,
+                              subtitle: tr.craftsmanshipSubtitle,
                             ),
                             const SizedBox(height: 12),
                             _CraftsmanshipCard(note: design.wasteFeeNote),
@@ -235,8 +246,8 @@ class DesignDetailPage extends StatelessWidget {
                                 ),
                                 label: Text(
                                   design.isFavorite
-                                      ? 'Saved to your collection'
-                                      : 'Save this design',
+                                      ? tr.savedToCollection
+                                      : tr.saveThisDesign,
                                 ),
                               ),
                             ),
@@ -292,6 +303,7 @@ class _Pill extends StatelessWidget {
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: AppPallete.gold,
               fontWeight: FontWeight.w800,
+              height: 1.45,
             ),
           ),
         ],
@@ -301,14 +313,15 @@ class _Pill extends StatelessWidget {
 }
 
 class _ShopLink extends StatelessWidget {
-  const _ShopLink({required this.shop, required this.fallbackName});
+  const _ShopLink({required this.shop});
 
   final GoldShop? shop;
-  final String fallbackName;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final tr = context.tr;
+    final language = context.appLanguage;
 
     return Card(
       child: InkWell(
@@ -343,20 +356,27 @@ class _ShopLink extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      shop?.name ?? fallbackName,
+                      shop?.localizedName(language) ?? tr.fallbackShopName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
+                        height: 1.4,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       shop == null
-                          ? 'Shop details unavailable'
-                          : '${shop!.township} · ${shop!.openingHours}',
+                          ? tr.shopDetailsUnavailable
+                          : '${tr.township(shop!.township)} · '
+                                '${shop!.openingHours}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(
                         color: textTheme.bodySmall?.color?.withValues(
                           alpha: 0.58,
                         ),
+                        height: 1.45,
                       ),
                     ),
                   ],
@@ -378,6 +398,13 @@ class _WeightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tr = context.tr;
+    final myanmar = tr.isMyanmar;
+    String number(double value) {
+      final formatted = AppFormatters.weightNumber(value);
+      return myanmar ? AppFormatters.toMyanmarDigits(formatted) : formatted;
+    }
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -387,22 +414,19 @@ class _WeightCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _WeightStat(
-                    label: 'Kyat',
-                    value: AppFormatters.weightNumber(design.kyat),
+                    label: tr.kyat,
+                    value: number(design.kyat),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _WeightStat(
-                    label: 'Pe',
-                    value: AppFormatters.weightNumber(design.pe),
-                  ),
+                  child: _WeightStat(label: tr.pe, value: number(design.pe)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: _WeightStat(
-                    label: 'Yway',
-                    value: AppFormatters.weightNumber(design.yway),
+                    label: tr.yway,
+                    value: number(design.yway),
                   ),
                 ),
               ],
@@ -412,18 +436,23 @@ class _WeightCard extends StatelessWidget {
             const SizedBox(height: 12),
             _WeightLine(
               icon: Icons.scale_outlined,
-              label: 'Item weight',
-              value: design.weight.toBurmeseString(),
-              english: GoldCalculator.weightInKyatLabel(design),
+              label: tr.itemWeightLabel,
+              value: design.weight.toBurmeseString(myanmarDigits: myanmar),
+              english: GoldCalculator.weightInKyatLabel(
+                design,
+                myanmar: myanmar,
+              ),
             ),
             const SizedBox(height: 8),
             _WeightLine(
               icon: Icons.auto_fix_high_outlined,
-              label: 'Alot kyay (wastage)',
-              value: design.alotKyayWeight.toBurmeseString(),
-              english:
-                  '${design.alotKyayWeight.toDecimalKyat().toStringAsFixed(3)} '
-                  'kyat equivalent',
+              label: tr.alotKyayWastage,
+              value: design.alotKyayWeight.toBurmeseString(
+                myanmarDigits: myanmar,
+              ),
+              english: tr.kyatEquivalent(
+                number(design.alotKyayWeight.toDecimalKyat()),
+              ),
             ),
           ],
         ),
@@ -463,6 +492,7 @@ class _WeightLine extends StatelessWidget {
                 style: textTheme.labelSmall?.copyWith(
                   color: textTheme.bodySmall?.color?.withValues(alpha: 0.55),
                   fontWeight: FontWeight.w700,
+                  height: 1.45,
                 ),
               ),
               const SizedBox(height: 2),
@@ -470,6 +500,7 @@ class _WeightLine extends StatelessWidget {
                 value,
                 style: textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w700,
+                  height: 1.5,
                 ),
               ),
               Text(
@@ -477,6 +508,7 @@ class _WeightLine extends StatelessWidget {
                 style: textTheme.labelSmall?.copyWith(
                   color: AppPallete.gold,
                   fontWeight: FontWeight.w600,
+                  height: 1.45,
                 ),
               ),
             ],
@@ -516,6 +548,7 @@ class _WeightStat extends StatelessWidget {
               color: Theme.of(
                 context,
               ).textTheme.bodySmall?.color?.withValues(alpha: 0.55),
+              height: 1.45,
             ),
           ),
         ],
@@ -535,6 +568,9 @@ class _PriceReceiptCard extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final onDark = AppPallete.onyx;
     final value = breakdown;
+    final tr = context.tr;
+    final myanmar = tr.isMyanmar;
+    final qualityLabel = tr.qualityLabel(design.goldQuality);
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -554,11 +590,12 @@ class _PriceReceiptCard extends StatelessWidget {
               Icon(Icons.receipt_long_outlined, color: onDark, size: 20),
               const SizedBox(width: 8),
               Text(
-                'MMK PRICE RECEIPT',
+                tr.mmkPriceReceipt,
                 style: textTheme.labelSmall?.copyWith(
                   color: onDark,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.2,
+                  height: 1.45,
                 ),
               ),
             ],
@@ -566,45 +603,46 @@ class _PriceReceiptCard extends StatelessWidget {
           const SizedBox(height: 16),
           if (value == null)
             Text(
-              'The local ${design.goldQuality} rate is missing. Open the Prices '
-              'tab and refresh to recalculate this receipt.',
+              tr.priceMissingMessage(qualityLabel),
               style: textTheme.bodyMedium?.copyWith(
                 color: onDark.withValues(alpha: 0.78),
                 fontWeight: FontWeight.w600,
+                height: 1.5,
               ),
             )
           else ...[
             _ReceiptRow(
-              label: 'Base Gold Value',
+              label: tr.baseGoldValue,
               value: AppFormatters.mmk(value.goldValueMmk),
               detail:
-                  '${value.itemWeight.toBurmeseString()} · '
-                  '${value.itemWeight.toDecimalKyat().toStringAsFixed(3)} kyat',
+                  '${value.itemWeight.toBurmeseString(myanmarDigits: myanmar)} · '
+                  '${tr.kyatEquivalent(myanmar ? AppFormatters.toMyanmarDigits(value.itemWeight.toDecimalKyat().toStringAsFixed(3)) : value.itemWeight.toDecimalKyat().toStringAsFixed(3))}',
             ),
             const SizedBox(height: 12),
             _ReceiptRow(
-              label: 'Alot Kyay Cost',
+              label: tr.alotKyayCost,
               value: AppFormatters.mmk(value.alotKyayValueMmk),
               detail:
-                  '${value.alotKyayWeight.toBurmeseString()} '
-                  '(wastage)',
+                  '${value.alotKyayWeight.toBurmeseString(myanmarDigits: myanmar)} '
+                  '(${tr.wastage})',
             ),
             const SizedBox(height: 12),
             _ReceiptRow(
-              label: 'Latt Kha Fee',
+              label: tr.lattKhaFee,
               value: AppFormatters.mmk(value.lattKhaMmk),
-              detail: 'Flat craftsmanship fee',
+              detail: tr.flatCraftsmanship,
             ),
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 14),
               child: Divider(height: 1, color: AppPallete.onyx),
             ),
             Text(
-              'TOTAL ESTIMATED PRICE',
+              tr.totalEstimatedUpper,
               style: textTheme.labelSmall?.copyWith(
                 color: onDark,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 1.2,
+                height: 1.45,
               ),
             ),
             const SizedBox(height: 6),
@@ -622,9 +660,8 @@ class _PriceReceiptCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Rounded to whole MMK at the ${design.goldQuality} sell rate of '
-              '${AppFormatters.mmk(value.activeRate)} per tical.'
-              '${value.usedDerivedFifteenPeYayRate ? ' 15 Pe Yay rate derived from the 16 Pe Yay rate at 15/16.' : ''}',
+              '${tr.receiptRounded(qualityLabel, AppFormatters.mmk(value.activeRate))}'
+              '${value.usedDerivedFifteenPeYayRate ? ' ${tr.derivedFifteenFootnote}' : ''}',
               style: textTheme.labelSmall?.copyWith(
                 color: onDark.withValues(alpha: 0.68),
                 height: 1.5,
@@ -665,6 +702,7 @@ class _ReceiptRow extends StatelessWidget {
                 style: textTheme.titleSmall?.copyWith(
                   color: onDark,
                   fontWeight: FontWeight.w800,
+                  height: 1.4,
                 ),
               ),
               const SizedBox(height: 2),
@@ -672,6 +710,7 @@ class _ReceiptRow extends StatelessWidget {
                 detail,
                 style: textTheme.labelSmall?.copyWith(
                   color: onDark.withValues(alpha: 0.66),
+                  height: 1.45,
                 ),
               ),
             ],

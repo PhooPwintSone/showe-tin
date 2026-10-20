@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:shwe_tin/core/localization/app_strings.dart';
 import 'package:shwe_tin/core/theme/app_pallete.dart';
 import 'package:shwe_tin/core/utils/app_formatters.dart';
 import 'package:shwe_tin/core/utils/myanmar_gold_calculator.dart';
@@ -45,16 +46,24 @@ class GoldCalculatorCard extends StatefulWidget {
 }
 
 class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
-  static const List<_WeightPreset> _presets = [
-    _WeightPreset('1 ရွေး', yway: 1),
-    _WeightPreset('2 ရွေး', yway: 2),
-    _WeightPreset('4 ရွေး', yway: 4),
-    _WeightPreset('1 ပဲ', pe: 1),
-    _WeightPreset('2 ပဲ', pe: 2),
-    _WeightPreset('4 ပဲ', pe: 4),
-    _WeightPreset('8 ပဲ', pe: 8),
-    _WeightPreset('1 ကျပ်', kyat: 1),
-  ];
+  List<_WeightPreset> get _presets {
+    final tr = context.tr;
+    String label(double amount, String unit) {
+      final value = AppFormatters.weightNumber(amount);
+      return '${tr.isMyanmar ? AppFormatters.toMyanmarDigits(value) : value} $unit';
+    }
+
+    return [
+      _WeightPreset(label(1, tr.yway), yway: 1),
+      _WeightPreset(label(2, tr.yway), yway: 2),
+      _WeightPreset(label(4, tr.yway), yway: 4),
+      _WeightPreset(label(1, tr.pe), pe: 1),
+      _WeightPreset(label(2, tr.pe), pe: 2),
+      _WeightPreset(label(4, tr.pe), pe: 4),
+      _WeightPreset(label(8, tr.pe), pe: 8),
+      _WeightPreset(label(1, tr.kyat), kyat: 1),
+    ];
+  }
 
   static const List<int> _budgetPresets = [
     100000,
@@ -186,6 +195,7 @@ class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final tr = context.tr;
     final rate = MyanmarGoldCalculator.resolveActiveRate(
       quality: widget.quality,
       sixteenPeYayRate: widget.sixteenPeYayRate,
@@ -194,6 +204,7 @@ class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
     final labelStyle = textTheme.labelSmall?.copyWith(
       fontWeight: FontWeight.w800,
       letterSpacing: 0.7,
+      height: 1.45,
       color: textTheme.bodySmall?.color?.withValues(alpha: 0.7),
     );
 
@@ -204,66 +215,82 @@ class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Container(
-                  height: 40,
-                  width: 40,
-                  decoration: BoxDecoration(
-                    color: AppPallete.gold.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(13),
-                  ),
-                  child: const Icon(
-                    Icons.calculate_outlined,
-                    color: AppPallete.gold,
-                    size: 21,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Live Calculator',
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxWidth < 300;
+                return Row(
+                  children: [
+                    Container(
+                      height: 40,
+                      width: 40,
+                      decoration: BoxDecoration(
+                        color: AppPallete.gold.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(13),
                       ),
-                      Text(
-                        'ရွှေချိန် · ငွေတွက်ချက်',
-                        style: textTheme.labelSmall?.copyWith(
-                          color: textTheme.bodySmall?.color?.withValues(
-                            alpha: 0.6,
+                      child: const Icon(
+                        Icons.calculate_outlined,
+                        color: AppPallete.gold,
+                        size: 21,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tr.liveCalculator,
+                            style: textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              height: 1.4,
+                            ),
                           ),
+                          Text(
+                            tr.calculatorSubtitle,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: textTheme.bodySmall?.color?.withValues(
+                                alpha: 0.6,
+                              ),
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (compact)
+                      IconButton(
+                        tooltip: tr.reset,
+                        onPressed: _reset,
+                        visualDensity: VisualDensity.compact,
+                        color: AppPallete.gold,
+                        icon: const Icon(Icons.restart_alt_rounded, size: 19),
+                      )
+                    else
+                      TextButton.icon(
+                        onPressed: _reset,
+                        icon: const Icon(Icons.restart_alt_rounded, size: 17),
+                        label: Text(tr.reset),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppPallete.gold,
+                          visualDensity: VisualDensity.compact,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: _reset,
-                  icon: const Icon(Icons.restart_alt_rounded, size: 17),
-                  label: const Text('Reset'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppPallete.gold,
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ),
-              ],
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: SegmentedButton<GoldCalculatorMode>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: GoldCalculatorMode.weightToMmk,
-                    label: Text('Weight → MMK'),
+                    label: Text(tr.weightToMmkSegment),
                   ),
                   ButtonSegment(
                     value: GoldCalculatorMode.mmkToWeight,
-                    label: Text('MMK → Weight'),
+                    label: Text(tr.mmkToWeightSegment),
                   ),
                 ],
                 selected: {_mode},
@@ -277,10 +304,11 @@ class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
             const SizedBox(height: 6),
             Text(
               _mode == GoldCalculatorMode.weightToMmk
-                  ? 'ရွှေချိန်မှ ငွေတွက်ရန် · Enter weight, see the MMK receipt'
-                  : 'ငွေပမာဏမှ ရွှေချိန်တွက်ရန် · Enter a budget, see the weight',
+                  ? '${tr.weightToMmk} · ${tr.weightToMmkHint}'
+                  : '${tr.mmkToWeight} · ${tr.mmkToWeightHint}',
               style: textTheme.labelSmall?.copyWith(
                 color: textTheme.bodySmall?.color?.withValues(alpha: 0.6),
+                height: 1.45,
               ),
             ),
             const SizedBox(height: 18),
@@ -296,6 +324,7 @@ class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
 
   List<Widget> _buildForward(double rate, TextStyle? labelStyle) {
     final textTheme = Theme.of(context).textTheme;
+    final tr = context.tr;
     final itemWeight = MyanmarGoldWeight(
       kyat: _parse(_kyatCtrl),
       pe: _parse(_peCtrl),
@@ -305,7 +334,7 @@ class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
     final breakdown = _breakdownFor(itemWeight);
 
     return [
-      Text('QUICK PRESETS · ရွှေချိန်', style: labelStyle),
+      Text('${tr.quickPresets} · ${tr.kyat}', style: labelStyle),
       const SizedBox(height: 8),
       Wrap(
         spacing: 7,
@@ -321,7 +350,7 @@ class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
       ),
       const SizedBox(height: 18),
       _WeightGroup(
-        title: 'ITEM WEIGHT · ရွှေချိန်',
+        title: '${tr.itemWeight} · ${tr.kyat}',
         labelStyle: labelStyle,
         controls: (kyat: _kyatCtrl, pe: _peCtrl, yway: _ywayCtrl),
         maxYway: _maxYway,
@@ -336,7 +365,7 @@ class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
       if (_includeAlot) ...[
         const SizedBox(height: 14),
         _WeightGroup(
-          title: 'ALOT KYAY · အလျော့တွက်',
+          title: '${tr.alotKyayTitle} · ${tr.alotKyay}',
           labelStyle: labelStyle,
           controls: (kyat: _alotKyatCtrl, pe: _alotPeCtrl, yway: _alotYwayCtrl),
           maxYway: _maxYway,
@@ -352,19 +381,19 @@ class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
       ),
       const SizedBox(height: 18),
       _ReceiptCard(
-        title: 'LIVE RECEIPT · ငွေတွက်ချက်',
+        title: tr.liveReceipt,
         itemWeight: itemWeight,
         breakdown: breakdown,
         footnote: breakdown.usedDerivedFifteenPeYayRate
-            ? '15 Pe Yay rate derived from 16 Pe Yay at 15/16.'
-            : 'Rounded to whole MMK at '
-                  '${AppFormatters.mmk(rate)} per tical.',
+            ? tr.derivedFifteenFootnote
+            : tr.roundedAt(AppFormatters.mmk(rate)),
       ),
       const SizedBox(height: 6),
       Text(
-        'Tip: tap a unit card above to prefill a weight.',
+        tr.tipPrefill,
         style: textTheme.labelSmall?.copyWith(
           color: textTheme.bodySmall?.color?.withValues(alpha: 0.45),
+          height: 1.45,
         ),
       ),
     ];
@@ -384,9 +413,10 @@ class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
     final breakdown = _breakdownFor(itemWeight);
     final shortfall = goldBudget < 0;
     final textTheme = Theme.of(context).textTheme;
+    final tr = context.tr;
 
     return [
-      Text('BUDGET · ငွေပမာဏ', style: labelStyle),
+      Text('${tr.budget} · ${tr.mmk}', style: labelStyle),
       const SizedBox(height: 8),
       TextField(
         controller: _budgetCtrl,
@@ -396,8 +426,8 @@ class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
         style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
         decoration: InputDecoration(
           isDense: true,
-          prefixText: 'MMK  ',
-          labelText: 'Budget',
+          prefixText: '${tr.mmk}  ',
+          labelText: tr.budget,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
         ),
       ),
@@ -425,7 +455,7 @@ class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
       if (_includeAlot) ...[
         const SizedBox(height: 14),
         _WeightGroup(
-          title: 'ALOT KYAY · အလျော့တွက်',
+          title: '${tr.alotKyayTitle} · ${tr.alotKyay}',
           labelStyle: labelStyle,
           controls: (kyat: _alotKyatCtrl, pe: _alotPeCtrl, yway: _alotYwayCtrl),
           maxYway: _maxYway,
@@ -447,13 +477,10 @@ class _GoldCalculatorCardState extends State<GoldCalculatorCard> {
       ),
       const SizedBox(height: 14),
       _ReceiptCard(
-        title: 'BUDGET RECEIPT · ငွေတွက်ချက်',
+        title: tr.budgetReceipt,
         itemWeight: itemWeight,
         breakdown: breakdown,
-        footnote: shortfall
-            ? 'The budget is below the alot kyay + latt kha total.'
-            : 'Budget minus alot kyay and latt kha, converted at '
-                  '${AppFormatters.mmk(rate)} per tical.',
+        footnote: shortfall ? tr.budgetBelowFees : tr.budgetMinusFees,
       ),
     ];
   }
@@ -488,6 +515,8 @@ class _WeightGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tr = context.tr;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -496,22 +525,22 @@ class _WeightGroup extends StatelessWidget {
         LayoutBuilder(
           builder: (context, constraints) {
             final kyat = _StepperField(
-              label: 'Kyat',
-              burmeseLabel: 'ကျပ်',
+              label: tr.kyat,
+              burmeseLabel: tr.isMyanmar ? '' : 'ကျပ်',
               controller: controls.kyat,
               onChanged: onChanged,
               onStep: (delta) => onAdjust(controls.kyat, delta),
             );
             final pe = _StepperField(
-              label: 'Pe',
-              burmeseLabel: 'ပဲ',
+              label: tr.pe,
+              burmeseLabel: tr.isMyanmar ? '' : 'ပဲ',
               controller: controls.pe,
               onChanged: onChanged,
               onStep: (delta) => onAdjust(controls.pe, delta, max: 15),
             );
             final yway = _StepperField(
-              label: 'Yway',
-              burmeseLabel: 'ရွေး',
+              label: tr.yway,
+              burmeseLabel: tr.isMyanmar ? '' : 'ရွေး',
               controller: controls.yway,
               onChanged: onChanged,
               onStep: (delta) =>
@@ -579,15 +608,19 @@ class _StepperField extends StatelessWidget {
               label,
               style: textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.w700,
+                height: 1.45,
               ),
             ),
-            const SizedBox(width: 4),
-            Text(
-              burmeseLabel,
-              style: textTheme.labelSmall?.copyWith(
-                color: textTheme.bodySmall?.color?.withValues(alpha: 0.6),
+            if (burmeseLabel.isNotEmpty) ...[
+              const SizedBox(width: 4),
+              Text(
+                burmeseLabel,
+                style: textTheme.labelSmall?.copyWith(
+                  color: textTheme.bodySmall?.color?.withValues(alpha: 0.6),
+                  height: 1.45,
+                ),
               ),
-            ),
+            ],
           ],
         ),
         const SizedBox(height: 5),
@@ -658,6 +691,7 @@ class _AlotToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final tr = context.tr;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
@@ -672,15 +706,17 @@ class _AlotToggle extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Add alot kyay',
+                  tr.addAlotKyay,
                   style: textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
+                    height: 1.4,
                   ),
                 ),
                 Text(
-                  'အလျော့တွက် wastage added to the gold value',
+                  tr.addAlotKyayHint,
                   style: textTheme.labelSmall?.copyWith(
                     color: textTheme.bodySmall?.color?.withValues(alpha: 0.6),
+                    height: 1.45,
                   ),
                 ),
               ],
@@ -706,10 +742,12 @@ class _LattKhaField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tr = context.tr;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('LATT KHA · လက်ခ (SMITHING FEE)', style: labelStyle),
+        Text('${tr.lattKhaTitle} · ${tr.lattKha}', style: labelStyle),
         const SizedBox(height: 8),
         TextField(
           controller: controller,
@@ -718,7 +756,7 @@ class _LattKhaField extends StatelessWidget {
           onChanged: (_) => onChanged(),
           decoration: InputDecoration(
             isDense: true,
-            prefixText: 'MMK  ',
+            prefixText: '${tr.mmk}  ',
             hintText: '0',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
@@ -743,6 +781,8 @@ class _EquivalentWeightCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tr = context.tr;
+    final myanmar = tr.isMyanmar;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -771,11 +811,12 @@ class _EquivalentWeightCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'EQUIVALENT GOLD · ရရှိမည့်ရွှေချိန်',
+                  tr.equivalentGold,
                   style: textTheme.labelSmall?.copyWith(
                     color: AppPallete.gold,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.7,
+                    height: 1.45,
                   ),
                 ),
               ),
@@ -786,7 +827,7 @@ class _EquivalentWeightCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              weight.toBurmeseString(),
+              weight.toBurmeseString(myanmarDigits: myanmar),
               style: textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w900,
               ),
@@ -798,22 +839,25 @@ class _EquivalentWeightCard extends StatelessWidget {
             '${weight.toGrams().toStringAsFixed(2)} g',
             style: textTheme.labelSmall?.copyWith(
               color: textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+              height: 1.45,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            'at ${AppFormatters.mmk(rate)} per tical',
+            tr.atPerTical(AppFormatters.mmk(rate)),
             style: textTheme.labelSmall?.copyWith(
               color: textTheme.bodySmall?.color?.withValues(alpha: 0.6),
+              height: 1.45,
             ),
           ),
           if (shortfall) ...[
             const SizedBox(height: 8),
             Text(
-              'The budget is below the alot kyay + latt kha total.',
+              tr.budgetBelowFees,
               style: textTheme.labelSmall?.copyWith(
                 color: AppPallete.negative,
                 fontWeight: FontWeight.w700,
+                height: 1.45,
               ),
             ),
           ],
@@ -840,6 +884,7 @@ class _ReceiptCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tr = context.tr;
     final alotWeight = breakdown.alotKyayWeight;
     final hasAlot = alotWeight.toDecimalKyat() > 0;
 
@@ -866,38 +911,44 @@ class _ReceiptCard extends StatelessWidget {
               color: AppPallete.gold,
               fontWeight: FontWeight.w900,
               letterSpacing: 0.9,
+              height: 1.45,
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            itemWeight.toBurmeseString(),
-            style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            itemWeight.toBurmeseString(myanmarDigits: tr.isMyanmar),
+            style: textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              height: 1.45,
+            ),
           ),
           Text(
             '${itemWeight.toEnglishString()} · '
             '${itemWeight.toGrams().toStringAsFixed(2)} g',
             style: textTheme.labelSmall?.copyWith(
               color: textTheme.bodySmall?.color?.withValues(alpha: 0.65),
+              height: 1.45,
             ),
           ),
           const SizedBox(height: 14),
           _ReceiptRow(
-            label: 'Base Gold Cost',
-            detail: 'ရွှေတန်ဖိုး',
+            label: tr.baseGoldCost,
+            detail: tr.baseGold,
             value: AppFormatters.mmk(breakdown.goldValueMmk),
           ),
           const SizedBox(height: 10),
           _ReceiptRow(
-            label: 'Alot Kyay Cost',
+            label: tr.alotKyayCost,
             detail: hasAlot
-                ? '${alotWeight.toBurmeseString()} (wastage)'
-                : 'Not included',
+                ? '${alotWeight.toBurmeseString(myanmarDigits: tr.isMyanmar)} '
+                      '(${tr.wastage})'
+                : tr.notIncluded,
             value: AppFormatters.mmk(breakdown.alotKyayValueMmk),
           ),
           const SizedBox(height: 10),
           _ReceiptRow(
-            label: 'Latt Kha Fee',
-            detail: 'Flat craftsmanship fee',
+            label: tr.lattKhaFee,
+            detail: tr.flatCraftsmanship,
             value: AppFormatters.mmk(breakdown.lattKhaMmk),
           ),
           const Padding(
@@ -909,10 +960,11 @@ class _ReceiptCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'GRAND TOTAL',
+                  tr.grandTotal,
                   style: textTheme.labelSmall?.copyWith(
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.9,
+                    height: 1.45,
                   ),
                 ),
               ),
@@ -973,6 +1025,7 @@ class _ReceiptRow extends StatelessWidget {
                 label,
                 style: textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w700,
+                  height: 1.45,
                 ),
               ),
               Text(
@@ -981,6 +1034,7 @@ class _ReceiptRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.labelSmall?.copyWith(
                   color: textTheme.bodySmall?.color?.withValues(alpha: 0.55),
+                  height: 1.45,
                 ),
               ),
             ],
@@ -991,7 +1045,10 @@ class _ReceiptRow extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
+            style: textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              height: 1.45,
+            ),
           ),
         ),
       ],

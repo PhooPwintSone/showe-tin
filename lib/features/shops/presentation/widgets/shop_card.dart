@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:shwe_tin/core/common/widgets/gold_image_placeholder.dart';
+import 'package:shwe_tin/core/localization/app_strings.dart';
 import 'package:shwe_tin/core/theme/app_pallete.dart';
 import 'package:shwe_tin/features/shops/domain/entities/gold_shop.dart';
 
@@ -13,6 +14,8 @@ class ShopCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final language = context.appLanguage;
+    final name = shop.localizedName(language);
 
     return Card(
       child: InkWell(
@@ -27,7 +30,7 @@ class ShopCard extends StatelessWidget {
                 width: 72,
                 child: GoldImagePlaceholder(
                   icon: Icons.storefront_rounded,
-                  label: _initials(shop.name),
+                  label: _initials(name),
                   borderRadius: BorderRadius.circular(18),
                 ),
               ),
@@ -40,11 +43,12 @@ class ShopCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            shop.name,
+                            name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
+                              height: 1.4,
                             ),
                           ),
                         ),
@@ -65,23 +69,24 @@ class ShopCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        shop.township,
+                        shop.localizedTownship(language),
                         style: textTheme.labelSmall?.copyWith(
                           color: AppPallete.gold,
                           fontWeight: FontWeight.w700,
+                          height: 1.45,
                         ),
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      shop.address,
+                      shop.localizedAddress(language),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(
                         color: textTheme.bodySmall?.color?.withValues(
                           alpha: 0.6,
                         ),
-                        height: 1.35,
+                        height: 1.45,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -104,6 +109,7 @@ class ShopCard extends StatelessWidget {
                               color: textTheme.bodySmall?.color?.withValues(
                                 alpha: 0.55,
                               ),
+                              height: 1.45,
                             ),
                           ),
                         ),

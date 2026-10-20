@@ -3,8 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:shwe_tin/core/common/widgets/empty_state.dart';
 import 'package:shwe_tin/core/common/widgets/gold_image_placeholder.dart';
+import 'package:shwe_tin/core/common/widgets/language_toggle_button.dart';
 import 'package:shwe_tin/core/common/widgets/loader.dart';
 import 'package:shwe_tin/core/common/widgets/section_header.dart';
+import 'package:shwe_tin/core/localization/app_strings.dart';
 import 'package:shwe_tin/core/theme/app_pallete.dart';
 import 'package:shwe_tin/features/designs/presentation/cubit/gold_design_cubit.dart';
 import 'package:shwe_tin/features/designs/presentation/cubit/gold_design_state.dart';
@@ -24,32 +26,41 @@ class ShopDetailPage extends StatelessWidget {
     return BlocBuilder<GoldShopCubit, GoldShopState>(
       builder: (context, state) {
         final shop = state.shopById(shopId);
+        final tr = context.tr;
+        final language = context.appLanguage;
+        final appBarActions = const [
+          LanguageToggleButton(),
+          SizedBox(width: 8),
+        ];
 
         if (shop == null) {
           if (state.status == GoldShopStatus.loading) {
             return Scaffold(
-              appBar: AppBar(title: const Text('Shop profile')),
+              appBar: AppBar(
+                title: Text(tr.shopProfile),
+                actions: appBarActions,
+              ),
               body: const Loader(),
             );
           }
           return Scaffold(
-            appBar: AppBar(title: const Text('Shop profile')),
-            body: const EmptyState(
+            appBar: AppBar(title: Text(tr.shopProfile), actions: appBarActions),
+            body: EmptyState(
               icon: Icons.storefront_outlined,
-              title: 'Shop not found',
-              message: 'This shop is no longer in the local directory.',
+              title: tr.shopNotFound,
+              message: tr.shopNotFoundMessage,
             ),
           );
         }
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Shop profile')),
+          appBar: AppBar(title: Text(tr.shopProfile), actions: appBarActions),
           body: ListView(
             padding: EdgeInsets.zero,
             children: [
               GoldImagePlaceholder(
                 icon: Icons.storefront_rounded,
-                label: shop.township.toUpperCase(),
+                label: shop.localizedTownship(language).toUpperCase(),
                 height: 190,
                 borderRadius: const BorderRadius.vertical(
                   bottom: Radius.circular(32),
@@ -61,11 +72,12 @@ class ShopDetailPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      shop.name,
+                      shop.localizedName(language),
                       style: Theme.of(context).textTheme.headlineMedium
                           ?.copyWith(
                             fontWeight: FontWeight.w900,
                             letterSpacing: -0.5,
+                            height: 1.4,
                           ),
                     ),
                     const SizedBox(height: 8),
@@ -79,10 +91,11 @@ class ShopDetailPage extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        '${shop.township} Township',
+                        tr.townshipLabel(shop.township),
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: AppPallete.gold,
                           fontWeight: FontWeight.w800,
+                          height: 1.45,
                         ),
                       ),
                     ),
@@ -108,6 +121,9 @@ class _ContactCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tr = context.tr;
+    final language = context.appLanguage;
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -115,8 +131,8 @@ class _ContactCard extends StatelessWidget {
           children: [
             _InfoRow(
               icon: Icons.location_on_outlined,
-              label: 'Address',
-              value: shop.address,
+              label: tr.address,
+              value: shop.localizedAddress(language),
             ),
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 12),
@@ -124,7 +140,7 @@ class _ContactCard extends StatelessWidget {
             ),
             _InfoRow(
               icon: Icons.phone_outlined,
-              label: 'Phone',
+              label: tr.phone,
               value: shop.phone,
             ),
             const Padding(
@@ -133,7 +149,7 @@ class _ContactCard extends StatelessWidget {
             ),
             _InfoRow(
               icon: Icons.schedule_rounded,
-              label: 'Opening hours',
+              label: tr.openingHours,
               value: shop.openingHours,
             ),
           ],
@@ -206,6 +222,9 @@ class _ShopDesigns extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tr = context.tr;
+    final language = context.appLanguage;
+
     return BlocBuilder<GoldDesignCubit, GoldDesignState>(
       builder: (context, state) {
         final designs = state.designsForShop(shop.id);
@@ -214,10 +233,10 @@ class _ShopDesigns extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SectionHeader(
-              title: 'Designs at this shop',
+              title: tr.designsAtShop,
               subtitle: designs.isEmpty
-                  ? 'No catalogue pieces yet'
-                  : '${designs.length} ${designs.length == 1 ? 'piece' : 'pieces'} in the local catalogue',
+                  ? tr.noCataloguePieces
+                  : tr.cataloguePieces(designs.length),
             ),
             const SizedBox(height: 12),
             if (designs.isEmpty)
@@ -225,15 +244,17 @@ class _ShopDesigns extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(18),
                   child: Text(
-                    'This shop has no showcased designs in the local catalogue.',
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    tr.noShowcaseDesigns,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(height: 1.5),
                   ),
                 ),
               )
             else
               DesignGrid(
                 designs: designs,
-                shopNameFor: (_) => shop.name,
+                shopNameFor: (_) => shop.localizedName(language),
                 showShopName: false,
                 onTapDesign: (design) {
                   Navigator.of(context).push(

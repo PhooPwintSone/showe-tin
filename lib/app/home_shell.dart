@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:shwe_tin/core/common/cubits/theme_cubit.dart';
+import 'package:shwe_tin/core/common/widgets/language_toggle_button.dart';
+import 'package:shwe_tin/core/localization/app_strings.dart';
 import 'package:shwe_tin/core/theme/app_pallete.dart';
 import 'package:shwe_tin/features/designs/presentation/pages/designs_page.dart';
 import 'package:shwe_tin/features/designs/presentation/pages/saved_designs_page.dart';
@@ -18,14 +20,6 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  static const List<String> _titles = [
-    'Prices & Home',
-    'Design Showcase',
-    'Gold Calculator',
-    'Yangon Shops',
-    'Saved Designs',
-  ];
-
   static const int _calculatorTab = 2;
 
   int _index = 0;
@@ -51,6 +45,14 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final theme = Theme.of(context);
+    final tr = context.tr;
+    final titles = [
+      tr.titlePrices,
+      tr.titleDesigns,
+      tr.titleCalculator,
+      tr.titleShops,
+      tr.titleSaved,
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -75,34 +77,42 @@ class _HomeShellState extends State<HomeShell> {
               ),
             ),
             const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'SHWE TIN',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 2.6,
-                  ),
-                ),
-                Text(
-                  _titles[_index],
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.textTheme.bodySmall?.color?.withValues(
-                      alpha: 0.55,
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'SHWE TIN',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 2.6,
                     ),
-                    letterSpacing: 0.2,
                   ),
-                ),
-              ],
+                  Text(
+                    titles[_index],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.textTheme.bodySmall?.color?.withValues(
+                        alpha: 0.55,
+                      ),
+                      letterSpacing: 0.2,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
         actions: [
+          const LanguageToggleButton(),
           IconButton(
-            tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
+            tooltip: isDark ? tr.switchToLightMode : tr.switchToDarkMode,
             onPressed: () => context.read<ThemeCubit>().toggle(),
             icon: Icon(
               isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
@@ -141,18 +151,28 @@ class _HomeShellState extends State<HomeShell> {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: _CalculatorFab(
         active: _index == _calculatorTab,
+        tooltip: tr.goldCalculatorTooltip,
         onPressed: () => _openCalculator(null),
       ),
-      bottomNavigationBar: _ShellBottomBar(index: _index, onSelect: _selectTab),
+      bottomNavigationBar: _ShellBottomBar(
+        index: _index,
+        onSelect: _selectTab,
+        labels: [tr.tabPrices, tr.tabDesigns, tr.tabShops, tr.tabSaved],
+      ),
     );
   }
 }
 
 /// Metallic-gold circular shortcut into the dedicated calculator tab.
 class _CalculatorFab extends StatelessWidget {
-  const _CalculatorFab({required this.active, required this.onPressed});
+  const _CalculatorFab({
+    required this.active,
+    required this.tooltip,
+    required this.onPressed,
+  });
 
   final bool active;
+  final String tooltip;
   final VoidCallback onPressed;
 
   @override
@@ -170,7 +190,7 @@ class _CalculatorFab extends StatelessWidget {
       ),
       child: FloatingActionButton(
         heroTag: 'gold_calculator_fab',
-        tooltip: 'Gold calculator',
+        tooltip: tooltip,
         onPressed: onPressed,
         shape: const CircleBorder(),
         backgroundColor: AppPallete.gold,
@@ -183,10 +203,15 @@ class _CalculatorFab extends StatelessWidget {
 }
 
 class _ShellBottomBar extends StatelessWidget {
-  const _ShellBottomBar({required this.index, required this.onSelect});
+  const _ShellBottomBar({
+    required this.index,
+    required this.onSelect,
+    required this.labels,
+  });
 
   final int index;
   final ValueChanged<int> onSelect;
+  final List<String> labels;
 
   @override
   Widget build(BuildContext context) {
@@ -209,14 +234,14 @@ class _ShellBottomBar extends StatelessWidget {
               _NavItem(
                 icon: Icons.trending_up_outlined,
                 selectedIcon: Icons.trending_up_rounded,
-                label: 'Prices',
+                label: labels[0],
                 selected: index == 0,
                 onTap: () => onSelect(0),
               ),
               _NavItem(
                 icon: Icons.diamond_outlined,
                 selectedIcon: Icons.diamond_rounded,
-                label: 'Designs',
+                label: labels[1],
                 selected: index == 1,
                 onTap: () => onSelect(1),
               ),
@@ -224,14 +249,14 @@ class _ShellBottomBar extends StatelessWidget {
               _NavItem(
                 icon: Icons.storefront_outlined,
                 selectedIcon: Icons.storefront_rounded,
-                label: 'Shops',
+                label: labels[2],
                 selected: index == 3,
                 onTap: () => onSelect(3),
               ),
               _NavItem(
                 icon: Icons.bookmark_border_rounded,
                 selectedIcon: Icons.bookmark_rounded,
-                label: 'Saved',
+                label: labels[3],
                 selected: index == 4,
                 onTap: () => onSelect(4),
               ),
@@ -283,6 +308,7 @@ class _NavItem extends StatelessWidget {
               style: textTheme.labelSmall?.copyWith(
                 color: color,
                 fontSize: 10.5,
+                height: 1.4,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               ),
             ),
