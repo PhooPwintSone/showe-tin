@@ -2,19 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:shwe_tin/core/common/widgets/empty_state.dart';
+import 'package:shwe_tin/core/common/widgets/gold_image_placeholder.dart';
 import 'package:shwe_tin/core/common/widgets/loader.dart';
 import 'package:shwe_tin/core/common/widgets/section_header.dart';
 import 'package:shwe_tin/core/theme/app_pallete.dart';
 import 'package:shwe_tin/core/utils/app_formatters.dart';
+import 'package:shwe_tin/core/utils/gold_calculator.dart';
+import 'package:shwe_tin/core/utils/myanmar_gold_calculator.dart';
+import 'package:shwe_tin/features/designs/domain/entities/gold_design.dart';
+import 'package:shwe_tin/features/designs/presentation/cubit/gold_design_cubit.dart';
+import 'package:shwe_tin/features/designs/presentation/cubit/gold_design_state.dart';
+import 'package:shwe_tin/features/designs/presentation/pages/design_detail_page.dart';
+import 'package:shwe_tin/features/prices/domain/entities/gold_calculator_input.dart';
 import 'package:shwe_tin/features/prices/presentation/cubit/gold_price_cubit.dart';
 import 'package:shwe_tin/features/prices/presentation/cubit/gold_price_state.dart';
 import 'package:shwe_tin/features/prices/presentation/widgets/gold_price_trend_chart_card.dart';
-import 'package:shwe_tin/features/prices/presentation/widgets/gold_unit_converter_sheet.dart';
 import 'package:shwe_tin/features/prices/presentation/widgets/price_card.dart';
-import 'package:shwe_tin/features/prices/presentation/widgets/quick_unit_rate_grid.dart';
 
+/// Market overview tab.
+///
+/// Deliberately focused on prices: ticker cards, a one-line calculator bridge,
+/// the 7-day trend chart, and a compact featured-design carousel. The full
+/// calculator and unit breakdown live on the dedicated calculator tab.
 class PricesPage extends StatelessWidget {
-  const PricesPage({super.key});
+  const PricesPage({super.key, this.onOpenCalculator, this.onOpenDesigns});
+
+  /// Opens the calculator tab; an optional input pre-fills it.
+  final ValueChanged<GoldCalculatorInput?>? onOpenCalculator;
+
+  /// Switches to the Designs tab ("View All").
+  final VoidCallback? onOpenDesigns;
 
   @override
   Widget build(BuildContext context) {
@@ -49,12 +66,12 @@ class PricesPage extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
             children: [
-              _MarketHeader(state: state),
+              _MarketStrip(state: state),
               if (state.errorMessage != null) ...[
                 const SizedBox(height: 14),
                 _InlineError(message: state.errorMessage!),
               ],
-              const SizedBox(height: 22),
+              const SizedBox(height: 18),
               if (state.globalPrice != null)
                 PriceCard(price: state.globalPrice!),
               const SizedBox(height: 24),
@@ -86,19 +103,17 @@ class PricesPage extends StatelessWidget {
               const SizedBox(height: 12),
               if (state.fifteenPeYayPrice != null)
                 PriceCard(price: state.fifteenPeYayPrice!),
-              const SizedBox(height: 24),
-              if (state.sixteenPeYayPrice != null) ...[
-                QuickUnitRateGrid(
-                  sixteenPeYayRate: state.sixteenPeYayPrice!.sellPrice,
-                  fifteenPeYayRate: state.fifteenPeYayPrice?.sellPrice,
-                ),
-                const SizedBox(height: 24),
-              ],
-              GoldPriceTrendChartCard(entries: state.sortedHistory),
+              const SizedBox(height: 14),
+              _CalculatorPill(
+                rate: state.rateFor(GoldQuality.sixteenPeYay),
+                onTap: () => onOpenCalculator?.call(null),
+              ),
               const SizedBox(height: 22),
-              _CalculatorHint(
-                sixteenPeYayRate: state.sixteenPeYayPrice?.sellPrice,
-                fifteenPeYayRate: state.fifteenPeYayPrice?.sellPrice,
+              GoldPriceTrendChartCard(entries: state.sortedHistory),
+              const SizedBox(height: 26),
+              _FeaturedDesignsSection(
+                onOpenDesigns: onOpenDesigns,
+                onOpenCalculator: onOpenCalculator,
               ),
               const SizedBox(height: 22),
               Text(
@@ -120,133 +135,73 @@ class PricesPage extends StatelessWidget {
   }
 }
 
-class _MarketHeader extends StatelessWidget {
-  const _MarketHeader({required this.state});
+class _MarketStrip extends StatelessWidget {
+  const _MarketStrip({required this.state});
 
   final GoldPriceState state;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final updated = state.lastUpdated == null
+        ? 'Not yet updated'
+        : AppFormatters.timestamp(state.lastUpdated!);
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppPallete.gold.withValues(alpha: 0.22)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppPallete.gold.withValues(alpha: isDark ? 0.22 : 0.30),
-            Theme.of(context).colorScheme.surfaceContainerHighest,
-          ],
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: AppPallete.onyx.withValues(alpha: 0.22),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.cloud_off_rounded,
-                      size: 13,
-                      color: AppPallete.gold,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      'OFFLINE READY',
-                      style: textTheme.labelSmall?.copyWith(
-                        color: AppPallete.gold,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ],
+              Text(
+                'MARKET OVERVIEW',
+                style: textTheme.labelSmall?.copyWith(
+                  color: AppPallete.gold,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.4,
                 ),
               ),
-              const Spacer(),
-              Icon(
-                Icons.auto_awesome_rounded,
-                color: AppPallete.gold.withValues(alpha: 0.7),
-              ),
-            ],
-          ),
-          const SizedBox(height: 26),
-          Text(
-            'YANGON GOLD\nINDEX',
-            style: textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-              letterSpacing: 3,
-              height: 1.05,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'A local snapshot of global and Myanmar gold rates.',
-            style: textTheme.bodyMedium?.copyWith(
-              color: textTheme.bodyMedium?.color?.withValues(alpha: 0.66),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'LAST UPDATED',
+              const SizedBox(height: 3),
+              Row(
+                children: [
+                  Icon(
+                    Icons.cloud_off_rounded,
+                    size: 12,
+                    color: textTheme.bodySmall?.color?.withValues(alpha: 0.5),
+                  ),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      'Offline-ready · $updated',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: textTheme.labelSmall?.copyWith(
                         color: textTheme.bodySmall?.color?.withValues(
                           alpha: 0.55,
                         ),
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1,
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      state.lastUpdated == null
-                          ? 'Not yet updated'
-                          : AppFormatters.timestamp(state.lastUpdated!),
-                      style: textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: state.isRefreshing
-                    ? null
-                    : () => context.read<GoldPriceCubit>().refreshPrices(),
-                icon: state.isRefreshing
-                    ? const SizedBox(
-                        height: 16,
-                        width: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.refresh_rounded, size: 18),
-                label: Text(state.isRefreshing ? 'Refreshing' : 'Refresh'),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
+        ),
+        IconButton(
+          tooltip: 'Refresh prices',
+          onPressed: state.isRefreshing
+              ? null
+              : () => context.read<GoldPriceCubit>().refreshPrices(),
+          style: IconButton.styleFrom(foregroundColor: AppPallete.gold),
+          icon: state.isRefreshing
+              ? const SizedBox(
+                  height: 18,
+                  width: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.refresh_rounded, size: 21),
+        ),
+      ],
     );
   }
 }
@@ -286,80 +241,217 @@ class _InlineError extends StatelessWidget {
   }
 }
 
-class _CalculatorHint extends StatelessWidget {
-  const _CalculatorHint({this.sixteenPeYayRate, this.fifteenPeYayRate});
+class _CalculatorPill extends StatelessWidget {
+  const _CalculatorPill({required this.rate, required this.onTap});
 
-  final double? sixteenPeYayRate;
-  final double? fifteenPeYayRate;
+  /// Live 16 Pe Yay MMK-per-tical rate, when available.
+  final double? rate;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final rate = sixteenPeYayRate;
-    final canConvert = rate != null;
+    final oneYway = rate == null
+        ? null
+        : rate! / YwayStandard.yangon128.ywayPerKyat;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return Material(
+      color: AppPallete.gold.withValues(alpha: 0.11),
+      borderRadius: BorderRadius.circular(999),
       child: InkWell(
-        onTap: canConvert
-            ? () => showGoldUnitConverterSheet(
-                context,
-                sixteenPeYayRate: rate,
-                fifteenPeYayRate: fifteenPeYayRate,
-              )
-            : null,
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           child: Row(
             children: [
-              Container(
-                height: 44,
-                width: 44,
-                decoration: BoxDecoration(
-                  color: AppPallete.gold.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.calculate_outlined,
-                  color: AppPallete.gold,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Kyat / Pe / Yway calculator',
-                      style: textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Tap to convert any weight into MMK, or work backwards '
-                      'from a budget at the live 16 or 15 Pe Yay rate.',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: textTheme.bodySmall?.color?.withValues(
-                          alpha: 0.6,
-                        ),
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
+              const Icon(
+                Icons.calculate_outlined,
+                size: 17,
+                color: AppPallete.gold,
               ),
               const SizedBox(width: 8),
-              Icon(
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: oneYway == null
+                            ? 'Tap Calculator for live unit rates'
+                            : '1 Yway = ',
+                      ),
+                      if (oneYway != null)
+                        TextSpan(
+                          text: AppFormatters.mmk(oneYway),
+                          style: const TextStyle(
+                            color: AppPallete.gold,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      if (oneYway != null)
+                        const TextSpan(
+                          text: '  ·  Tap Calculator for full breakdown',
+                        ),
+                    ],
+                  ),
+                  style: textTheme.labelMedium?.copyWith(height: 1.35),
+                ),
+              ),
+              const SizedBox(width: 5),
+              const Icon(
                 Icons.chevron_right_rounded,
-                color: canConvert
-                    ? AppPallete.gold
-                    : textTheme.bodySmall?.color?.withValues(alpha: 0.3),
+                size: 18,
+                color: AppPallete.gold,
               ),
             ],
           ),
         ),
       ),
     );
+  }
+}
+
+class _FeaturedDesignsSection extends StatelessWidget {
+  const _FeaturedDesignsSection({
+    required this.onOpenDesigns,
+    required this.onOpenCalculator,
+  });
+
+  final VoidCallback? onOpenDesigns;
+  final ValueChanged<GoldCalculatorInput?>? onOpenCalculator;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<GoldDesignCubit, GoldDesignState>(
+      builder: (context, state) {
+        final featured = state.designs.take(6).toList();
+        if (featured.isEmpty) return const SizedBox.shrink();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionHeader(
+              title: 'Featured Gold Designs',
+              subtitle: 'Hand-picked Yangon craftsmanship',
+              trailing: TextButton(
+                onPressed: onOpenDesigns,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppPallete.gold,
+                  visualDensity: VisualDensity.compact,
+                ),
+                child: const Text('View All'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 214,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.zero,
+                itemCount: featured.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final design = featured[index];
+                  return SizedBox(
+                    width: 168,
+                    child: _FeaturedDesignCard(
+                      design: design,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => DesignDetailPage(
+                              designId: design.id,
+                              onOpenCalculator: onOpenCalculator,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _FeaturedDesignCard extends StatelessWidget {
+  const _FeaturedDesignCard({required this.design, required this.onTap});
+
+  final GoldDesign design;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: GoldImagePlaceholder(
+                icon: _categoryIcon(design.category),
+                label: design.category.toUpperCase(),
+                borderRadius: BorderRadius.zero,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(11, 10, 11, 11),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    design.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${design.category} · ${design.goldQuality}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: AppPallete.gold,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    GoldCalculator.weightLabel(design),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: textTheme.bodySmall?.color?.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  IconData _categoryIcon(String category) {
+    return switch (category) {
+      'Rings' => Icons.circle_outlined,
+      'Necklaces' => Icons.workspaces_outline,
+      'Bracelets' => Icons.watch_rounded,
+      'Bangles' => Icons.radio_button_unchecked_rounded,
+      'Earrings' => Icons.auto_awesome_rounded,
+      'Pendants' => Icons.diamond_outlined,
+      _ => Icons.diamond_outlined,
+    };
   }
 }

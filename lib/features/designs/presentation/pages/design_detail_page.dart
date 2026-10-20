@@ -11,6 +11,7 @@ import 'package:shwe_tin/core/utils/myanmar_gold_calculator.dart';
 import 'package:shwe_tin/features/designs/domain/entities/gold_design.dart';
 import 'package:shwe_tin/features/designs/presentation/cubit/gold_design_cubit.dart';
 import 'package:shwe_tin/features/designs/presentation/cubit/gold_design_state.dart';
+import 'package:shwe_tin/features/prices/domain/entities/gold_calculator_input.dart';
 import 'package:shwe_tin/features/prices/presentation/cubit/gold_price_cubit.dart';
 import 'package:shwe_tin/features/prices/presentation/cubit/gold_price_state.dart';
 import 'package:shwe_tin/features/shops/domain/entities/gold_shop.dart';
@@ -19,9 +20,23 @@ import 'package:shwe_tin/features/shops/presentation/cubit/gold_shop_state.dart'
 import 'package:shwe_tin/features/shops/presentation/pages/shop_detail_page.dart';
 
 class DesignDetailPage extends StatelessWidget {
-  const DesignDetailPage({super.key, required this.designId});
+  const DesignDetailPage({
+    super.key,
+    required this.designId,
+    this.heroTag,
+    this.onOpenCalculator,
+  });
 
   final String designId;
+
+  /// Unique Hero tag supplied by the grid that opened this page. Null renders
+  /// the image without a Hero, which avoids duplicate tags across the tab
+  /// shell's IndexedStack.
+  final String? heroTag;
+
+  /// Hands the design's weight, alot kyay, latt kha and quality to the
+  /// dedicated calculator tab.
+  final ValueChanged<GoldCalculatorInput>? onOpenCalculator;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +75,14 @@ class DesignDetailPage extends StatelessWidget {
                             priceState.fifteenPeYayPrice?.sellPrice,
                         goldQuality: quality,
                       );
+                final image = GoldImagePlaceholder(
+                  icon: _categoryIcon(design.category),
+                  label: design.category.toUpperCase(),
+                  height: 280,
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(32),
+                  ),
+                );
 
                 return Scaffold(
                   appBar: AppBar(
@@ -85,17 +108,10 @@ class DesignDetailPage extends StatelessWidget {
                   body: ListView(
                     padding: EdgeInsets.zero,
                     children: [
-                      Hero(
-                        tag: 'design_image_${design.id}',
-                        child: GoldImagePlaceholder(
-                          icon: _categoryIcon(design.category),
-                          label: design.category.toUpperCase(),
-                          height: 280,
-                          borderRadius: const BorderRadius.vertical(
-                            bottom: Radius.circular(32),
-                          ),
-                        ),
-                      ),
+                      if (heroTag == null)
+                        image
+                      else
+                        Hero(tag: heroTag!, child: image),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 22, 20, 36),
                         child: Column(
@@ -162,6 +178,42 @@ class DesignDetailPage extends StatelessWidget {
                               design: design,
                               breakdown: breakdown,
                             ),
+                            if (onOpenCalculator != null) ...[
+                              const SizedBox(height: 16),
+                              SizedBox(
+                                width: double.infinity,
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    final input = GoldCalculatorInput(
+                                      kyat: design.kyat,
+                                      pe: design.pe,
+                                      yway: design.yway,
+                                      alotKyayKyat: design.alotKyayKyat,
+                                      alotKyayPe: design.alotKyayPe,
+                                      alotKyayYway: design.alotKyayYway,
+                                      lattKhaMmk: design.lattKhaMmk,
+                                      quality:
+                                          quality ?? GoldQuality.sixteenPeYay,
+                                    );
+                                    Navigator.of(context).pop();
+                                    onOpenCalculator!(input);
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppPallete.gold,
+                                    side: BorderSide(
+                                      color: AppPallete.gold.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.calculate_outlined),
+                                  label: const Text('Open in Calculator'),
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 26),
                             const SectionHeader(
                               title: 'Craftsmanship / အလျော့တွက်',

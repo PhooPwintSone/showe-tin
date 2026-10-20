@@ -66,23 +66,36 @@ void main() {
     }
   });
 
-  testWidgets('seeded app renders prices and opens a design detail', (
+  testWidgets('seeded app renders the market overview and calculator hub', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(const ShweTinApp());
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('YANGON GOLD'), findsOneWidget);
+    expect(find.text('MARKET OVERVIEW'), findsOneWidget);
     expect(find.textContaining(r'$4,058'), findsWidgets);
     expect(find.text('Prices'), findsOneWidget);
+    expect(find.byTooltip('Gold calculator'), findsOneWidget);
 
+    // The home tab keeps a compact bridge into the calculator.
     await tester.scrollUntilVisible(
-      find.text('Unit Rates'),
+      find.textContaining('Tap Calculator for full breakdown'),
       260,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.textContaining('Tap Calculator for full breakdown'),
+    );
+    await tester.tap(find.textContaining('Tap Calculator for full breakdown'));
+    await tester.pumpAndSettle();
 
+    expect(find.text('Quick Unit Reference'), findsOneWidget);
     expect(find.text('1 Kyat'), findsOneWidget);
     expect(find.text('1 Pe'), findsOneWidget);
     expect(find.text('1 Yway'), findsOneWidget);
@@ -90,23 +103,27 @@ void main() {
     // 9,300,000 / 16 pe = 581,250 MMK per pe.
     expect(find.textContaining('581,250 MMK'), findsWidgets);
 
-    await tester.ensureVisible(find.text('Open gold calculator'));
+    await tester.scrollUntilVisible(
+      find.text('MMK → Weight'),
+      280,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Open gold calculator'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Gold Unit Calculator'), findsOneWidget);
-    expect(find.textContaining('9,300,000 MMK / kyat'), findsOneWidget);
-    expect(find.text('1 ရွေး'), findsOneWidget);
-
+    expect(find.text('Live Calculator'), findsOneWidget);
     await tester.tap(find.text('MMK → Weight'));
     await tester.pumpAndSettle();
-    // 500,000 MMK at 9,300,000 per kyat = 6.88 yway.
-    expect(find.text('0 ကျပ် 0 ပဲ 6.88 ရွေး'), findsOneWidget);
 
-    Navigator.of(tester.element(find.text('Gold Unit Calculator'))).pop();
+    // 500,000 MMK at 9,300,000 per kyat = 6.88 yway.
+    await tester.scrollUntilVisible(
+      find.text('0 ကျပ် 0 ပဲ 6.88 ရွေး').first,
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
-    expect(find.text('Gold Unit Calculator'), findsNothing);
+    expect(find.text('0 ကျပ် 0 ပဲ 6.88 ရွေး'), findsWidgets);
+
+    await tester.tap(find.text('Prices'));
+    await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(
       find.text('7-Day Gold Trend'),
@@ -120,7 +137,16 @@ void main() {
     expect(find.text('15 Pe Yay (MMK)'), findsOneWidget);
     expect(find.text('Global (USD/oz)'), findsOneWidget);
 
-    await tester.tap(find.text('Designs'));
+    await tester.scrollUntilVisible(
+      find.text('Featured Gold Designs'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Featured Gold Designs'), findsOneWidget);
+    expect(find.text('View All'), findsOneWidget);
+
+    await tester.tap(find.text('View All'));
     await tester.pumpAndSettle();
 
     expect(find.text('Gold Design Showcase'), findsOneWidget);
@@ -166,5 +192,25 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    // Design detail -> dedicated calculator, pre-filled with this piece.
+    await tester.scrollUntilVisible(
+      find.text('Open in Calculator'),
+      260,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open in Calculator'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Live Calculator'), findsOneWidget);
+    expect(find.textContaining('12,035,625 MMK'), findsOneWidget);
+
+    // The center-docked FAB always returns to the calculator tab.
+    await tester.tap(find.text('Prices'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Gold calculator'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gold Calculator'), findsOneWidget);
   });
 }

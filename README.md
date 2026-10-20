@@ -9,14 +9,21 @@ works without a network connection.
 - **Prices & Home** — global gold (USD/oz) and Myanmar 16 Pe Yay / 15 Pe Yay
   rates per tical, buy/sell spreads, daily movement badges, last-updated time,
   and a locally simulated market refresh.
+- **Center-docked calculator shortcut** — a metallic-gold FAB in the notched
+  `BottomAppBar` opens a dedicated calculator tab. Home, Designs, Shops, and
+  Saved remain one tap away, and an `IndexedStack` preserves scroll positions,
+  calculator inputs, and filters across tabs.
 - **7-Day Trend** — an `fl_chart` line chart under the ticker cards that toggles
   between 16 Pe Yay, 15 Pe Yay, and global series, with a gold gradient fill,
   compact axis labels, touch tooltips, and a 7-day change badge. Each refresh
   appends/updates today's history row and prunes the window to seven days.
-- **Unit rates & calculator** — four live MMK cards for 1 kyat, 1 pe, 1 yway,
-  and 0.5 yway with a 16 / 15 Pe Yay toggle, plus a bottom-sheet calculator with
-  quick presets (1 yway → 1 kyat), Kyat/Pe/Yway steppers, optional alot kyay,
-  and a reverse "MMK → Weight" mode.
+- **Calculator tab** — a compact live rate bar (16 / 15 Pe Yay and Yangon 128
+  vs Upper Myanmar 120 yway), a 2×2 unit reference grid for 1 kyat, 1 pe,
+  1 yway, and 0.5 yway, and an interactive receipt calculator with quick
+  presets, Kyat/Pe/Yway steppers, alot kyay, latt kha, and a reverse
+  "MMK → Weight" budget mode. Tapping a unit card prefills the calculator.
+- **Featured carousel** — a compact horizontal strip of seeded designs on Home
+  with a "View All" shortcut into the showcase.
 - **Design Showcase** — 12 seeded jewellery pieces across six categories with
   gold quality, Kyat/Pe/Yway weight, craftsmanship notes, shop links, and
   persisted bookmarks.
@@ -26,7 +33,9 @@ works without a network connection.
 - **Design detail** — full MMK price receipt computed from the item's
   traditional weight (kyat/pe/yway), wastage (alot kyay) weight, and flat
   craftsmanship (latt kha) fee using the matching Myanmar sell rate, with the
-  15 Pe Yay rate derived at 15/16 when no explicit row exists.
+  15 Pe Yay rate derived at 15/16 when no explicit row exists. "Open in
+  Calculator" hands the piece's weight, wastage, fee, and quality to the
+  calculator tab.
 - Luxury dark/light theme using metallic gold `#D4AF37`, deep onyx `#121212`,
   and warm ivory `#FAF8F5`.
 

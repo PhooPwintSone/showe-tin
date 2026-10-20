@@ -9,11 +9,14 @@ import 'package:shwe_tin/features/designs/presentation/cubit/gold_design_cubit.d
 import 'package:shwe_tin/features/designs/presentation/cubit/gold_design_state.dart';
 import 'package:shwe_tin/features/designs/presentation/pages/design_detail_page.dart';
 import 'package:shwe_tin/features/designs/presentation/widgets/design_grid.dart';
+import 'package:shwe_tin/features/prices/domain/entities/gold_calculator_input.dart';
 import 'package:shwe_tin/features/shops/presentation/cubit/gold_shop_cubit.dart';
 import 'package:shwe_tin/features/shops/presentation/cubit/gold_shop_state.dart';
 
 class DesignsPage extends StatelessWidget {
-  const DesignsPage({super.key});
+  const DesignsPage({super.key, this.onOpenCalculator});
+
+  final ValueChanged<GoldCalculatorInput>? onOpenCalculator;
 
   @override
   Widget build(BuildContext context) {
@@ -109,12 +112,17 @@ class DesignsPage extends StatelessWidget {
                 builder: (context, shopState) {
                   return DesignGrid(
                     designs: designs,
+                    heroTagPrefix: 'designs',
                     shopNameFor: (shopId) =>
                         shopState.shopById(shopId)?.name ?? 'Yangon Gold Shop',
                     onTapDesign: (design) {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
-                          builder: (_) => DesignDetailPage(designId: design.id),
+                          builder: (_) => DesignDetailPage(
+                            designId: design.id,
+                            heroTag: 'designs_${design.id}',
+                            onOpenCalculator: onOpenCalculator,
+                          ),
                         ),
                       );
                     },

@@ -12,6 +12,15 @@ is a collection of unrelated Flutter projects, not a workspace.
 - Presentation uses **flutter_bloc Cubits**; DI is **get_it**
   (`lib/init_dependencies.dart`); fallible operations return
   `Either<Failures, T>` via **fpdart**.
+- `lib/app/home_shell.dart` owns the 5-slot `IndexedStack`: 0 Prices, 1 Designs,
+  2 Calculator, 3 Shops, 4 Saved. A `BottomAppBar` (`CircularNotchedRectangle`,
+  `notchMargin: 8`) with a 48px center spacer hosts the four nav items; the
+  center-docked gold FAB selects slot 2. Because every tab stays mounted, use
+  unique Hero tags per grid (see below).
+- Cross-tab calculator hand-off uses `GoldCalculatorInput`
+  (`lib/features/prices/domain/entities/gold_calculator_input.dart`) plus an
+  incrementing `prefillRevision`; `GoldCalculatorScreen` applies a new prefill
+  in `didUpdateWidget` and the unit grid / design detail both feed it.
 - Bootstrap order is `main.dart` → Hive init/adapters → open 4 boxes →
   `LocalDataSeeder.seedIfNeeded()` → `initDependencies()` → `runApp`.
 - `project-rules.md` is a verbatim copy of `../blog_app/project-rules.md`. Its
@@ -65,11 +74,20 @@ is a collection of unrelated Flutter projects, not a workspace.
 - The Prices dashboard renders `GoldPriceTrendChartCard` (fl_chart) below the
   ticker cards, switching between 16 Pe Yay, 15 Pe Yay, and Global series from
   `GoldPriceState.sortedHistory`.
-- `MyanmarGoldCalculator.getUnitRates(...)` derives 1 kyat / pe / yway / 0.5
-  yway MMK prices; `weightForBudget(...)` is the reverse (MMK → weight).
-  `QuickUnitRateGrid` renders the four live unit cards with a 16/15 toggle and
-  `GoldUnitConverterSheet` handles presets, Kyat/Pe/Yway steppers, alot kyay,
-  and reverse mode. Both read the live rates passed down from `PricesPage`.
+- The Home (Prices) tab is market-only: compact market strip, global + Myanmar
+  ticker cards, a one-line `1 Yway = … · Tap Calculator` pill, the 7-day chart,
+  and a compact featured-design carousel with a "View All" shortcut to slot 1.
+- The dedicated Calculator tab has a live rate bar (16/15 Pe Yay + Yangon 128 /
+  Upper Myanmar 120 toggle), `QuickUnitRateGrid`, and `GoldCalculatorCard`.
+  `MyanmarGoldCalculator.getUnitRates(...)` derives 1 kyat / pe / yway / 0.5
+  yway MMK prices; `weightForBudget(...)` is the reverse (MMK → weight). Tapping
+  a unit card prefills the weight; the card also supports alot kyay and latt kha
+  and always shows a Base Gold / Alot Kyay / Latt Kha / Grand Total receipt.
+- Design detail's "Open in Calculator" pops the route and sends the piece's
+  weight, alot kyay, latt kha, and `GoldQuality` to the calculator tab.
+- IndexedStack keeps every grid mounted, so `DesignGrid`/`DesignCard` take a
+  `heroTagPrefix` (`designs` / `saved`) and the featured carousel uses no Hero.
+  Never reintroduce a shared `design_image_<id>` tag across tabs.
 - Currency/unit are stored per row (`USD`/`per ounce`, `MMK`/`per tical`).
 
 ## Commands
@@ -80,7 +98,7 @@ dart format .
 flutter analyze
 flutter test
 flutter test test/app_smoke_test.dart     # boots Hive + seeds + navigates
-flutter test --plain-name "seeded app renders prices and opens a design detail"
+flutter test --plain-name "seeded app renders the market overview and calculator hub"
 flutter run -d windows                    # or chrome / attached device
 flutter build windows --debug
 ```
@@ -88,9 +106,15 @@ flutter build windows --debug
 ## Testing quirks
 
 - `test/app_smoke_test.dart` uses a temporary Hive directory and the real DI
-  graph, so it exercises main-app wiring. Widget-test fake async does not
-  complete Hive writes; wrap taps that write (e.g. favourites) in
-  `tester.runAsync(...)`. Do not add `await Hive.close()` to that test's
-  teardown — it can hang under the fake clock.
+  graph, so it exercises main-app wiring. It sets a 390×844 viewport to catch
+  phone-width ticker/calculator overflows; keep that viewport when editing the
+  layout. Widget-test fake async does not complete Hive writes; wrap taps that
+  write (e.g. favourites) in `tester.runAsync(...)`. Do not add
+  `await Hive.close()` to that test's teardown — it can hang under the fake
+  clock.
+- The Home tab's calculator card is a lazy `ListView` child, so tests must
+  `scrollUntilVisible` before asserting its "Live Calculator" header or fields.
+  The same weight string can appear twice in reverse mode (equivalent card and
+  receipt), so use `.first` / `findsWidgets` there.
 - `project-rules.md` still requires zero analyzer issues; `flutter analyze` is
   currently clean.

@@ -5,6 +5,8 @@ import 'package:shwe_tin/core/common/cubits/theme_cubit.dart';
 import 'package:shwe_tin/core/theme/app_pallete.dart';
 import 'package:shwe_tin/features/designs/presentation/pages/designs_page.dart';
 import 'package:shwe_tin/features/designs/presentation/pages/saved_designs_page.dart';
+import 'package:shwe_tin/features/prices/domain/entities/gold_calculator_input.dart';
+import 'package:shwe_tin/features/prices/presentation/pages/gold_calculator_screen.dart';
 import 'package:shwe_tin/features/prices/presentation/pages/prices_page.dart';
 import 'package:shwe_tin/features/shops/presentation/pages/shops_page.dart';
 
@@ -19,11 +21,31 @@ class _HomeShellState extends State<HomeShell> {
   static const List<String> _titles = [
     'Prices & Home',
     'Design Showcase',
+    'Gold Calculator',
     'Yangon Shops',
     'Saved Designs',
   ];
 
+  static const int _calculatorTab = 2;
+
   int _index = 0;
+  GoldCalculatorInput? _calculatorPrefill;
+  int _calculatorRevision = 0;
+
+  void _selectTab(int index) {
+    if (_index == index) return;
+    setState(() => _index = index);
+  }
+
+  void _openCalculator(GoldCalculatorInput? input) {
+    setState(() {
+      _index = _calculatorTab;
+      if (input != null) {
+        _calculatorPrefill = input;
+        _calculatorRevision++;
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,37 +122,172 @@ class _HomeShellState extends State<HomeShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          const PricesPage(),
-          const DesignsPage(),
+          PricesPage(
+            onOpenCalculator: _openCalculator,
+            onOpenDesigns: () => _selectTab(1),
+          ),
+          DesignsPage(onOpenCalculator: _openCalculator),
+          GoldCalculatorScreen(
+            prefill: _calculatorPrefill,
+            prefillRevision: _calculatorRevision,
+          ),
           const ShopsPage(),
-          SavedDesignsPage(onBrowse: () => setState(() => _index = 1)),
+          SavedDesignsPage(
+            onBrowse: () => _selectTab(1),
+            onOpenCalculator: _openCalculator,
+          ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.trending_up_outlined),
-            selectedIcon: Icon(Icons.trending_up_rounded),
-            label: 'Prices',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.diamond_outlined),
-            selectedIcon: Icon(Icons.diamond_rounded),
-            label: 'Designs',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront_rounded),
-            label: 'Shops',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bookmark_border_rounded),
-            selectedIcon: Icon(Icons.bookmark_rounded),
-            label: 'Saved',
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButton: _CalculatorFab(
+        active: _index == _calculatorTab,
+        onPressed: () => _openCalculator(null),
+      ),
+      bottomNavigationBar: _ShellBottomBar(index: _index, onSelect: _selectTab),
+    );
+  }
+}
+
+/// Metallic-gold circular shortcut into the dedicated calculator tab.
+class _CalculatorFab extends StatelessWidget {
+  const _CalculatorFab({required this.active, required this.onPressed});
+
+  final bool active;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: AppPallete.gold.withValues(alpha: active ? 0.45 : 0.18),
+            blurRadius: active ? 22 : 12,
+            spreadRadius: active ? 3 : 1,
           ),
         ],
+      ),
+      child: FloatingActionButton(
+        heroTag: 'gold_calculator_fab',
+        tooltip: 'Gold calculator',
+        onPressed: onPressed,
+        shape: const CircleBorder(),
+        backgroundColor: AppPallete.gold,
+        foregroundColor: AppPallete.onyx,
+        elevation: active ? 8 : 3,
+        child: const Icon(Icons.calculate_outlined, size: 26),
+      ),
+    );
+  }
+}
+
+class _ShellBottomBar extends StatelessWidget {
+  const _ShellBottomBar({required this.index, required this.onSelect});
+
+  final int index;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return BottomAppBar(
+      color: theme.colorScheme.surface,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.black.withValues(alpha: 0.35),
+      elevation: 12,
+      shape: const CircularNotchedRectangle(),
+      notchMargin: 8,
+      padding: EdgeInsets.zero,
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              _NavItem(
+                icon: Icons.trending_up_outlined,
+                selectedIcon: Icons.trending_up_rounded,
+                label: 'Prices',
+                selected: index == 0,
+                onTap: () => onSelect(0),
+              ),
+              _NavItem(
+                icon: Icons.diamond_outlined,
+                selectedIcon: Icons.diamond_rounded,
+                label: 'Designs',
+                selected: index == 1,
+                onTap: () => onSelect(1),
+              ),
+              const SizedBox(width: 48),
+              _NavItem(
+                icon: Icons.storefront_outlined,
+                selectedIcon: Icons.storefront_rounded,
+                label: 'Shops',
+                selected: index == 3,
+                onTap: () => onSelect(3),
+              ),
+              _NavItem(
+                icon: Icons.bookmark_border_rounded,
+                selectedIcon: Icons.bookmark_rounded,
+                label: 'Saved',
+                selected: index == 4,
+                onTap: () => onSelect(4),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final color = selected
+        ? AppPallete.gold
+        : Theme.of(
+            context,
+          ).colorScheme.onSurfaceVariant.withValues(alpha: 0.85);
+
+    return Expanded(
+      child: InkResponse(
+        onTap: onTap,
+        radius: 34,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(selected ? selectedIcon : icon, size: 21, color: color),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.labelSmall?.copyWith(
+                color: color,
+                fontSize: 10.5,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

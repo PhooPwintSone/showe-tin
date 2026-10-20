@@ -13,6 +13,7 @@ class DesignCard extends StatelessWidget {
     required this.onTap,
     required this.onFavorite,
     this.showShopName = true,
+    this.heroTag,
   });
 
   final GoldDesign design;
@@ -20,6 +21,10 @@ class DesignCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onFavorite;
   final bool showShopName;
+
+  /// Unique across simultaneously-built tabs. IndexedStack keeps both the
+  /// showcase and saved grids alive, so each grid supplies its own prefix.
+  final String? heroTag;
 
   @override
   Widget build(BuildContext context) {
@@ -35,14 +40,10 @@ class DesignCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Hero(
-                    tag: 'design_image_${design.id}',
-                    child: GoldImagePlaceholder(
-                      icon: _categoryIcon(design.category),
-                      label: design.category.toUpperCase(),
-                      borderRadius: BorderRadius.zero,
-                    ),
-                  ),
+                  if (heroTag != null)
+                    Hero(tag: heroTag!, child: _placeholder(design))
+                  else
+                    _placeholder(design),
                   Positioned(
                     top: 8,
                     right: 8,
@@ -123,6 +124,14 @@ class DesignCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _placeholder(GoldDesign design) {
+    return GoldImagePlaceholder(
+      icon: _categoryIcon(design.category),
+      label: design.category.toUpperCase(),
+      borderRadius: BorderRadius.zero,
     );
   }
 

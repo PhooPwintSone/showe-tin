@@ -116,10 +116,16 @@ class PriceCard extends StatelessWidget {
                   color: textTheme.bodySmall?.color?.withValues(alpha: 0.5),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  'Updated ${AppFormatters.timestamp(price.updatedAt)}',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: textTheme.bodySmall?.color?.withValues(alpha: 0.55),
+                Expanded(
+                  child: Text(
+                    'Updated ${AppFormatters.timestamp(price.updatedAt)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelSmall?.copyWith(
+                      color: textTheme.bodySmall?.color?.withValues(
+                        alpha: 0.55,
+                      ),
+                    ),
                   ),
                 ),
               ],

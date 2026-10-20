@@ -11,6 +11,7 @@ class DesignGrid extends StatelessWidget {
     required this.onTapDesign,
     required this.onToggleFavorite,
     this.showShopName = true,
+    this.heroTagPrefix,
   });
 
   final List<GoldDesign> designs;
@@ -18,6 +19,10 @@ class DesignGrid extends StatelessWidget {
   final void Function(GoldDesign design) onTapDesign;
   final void Function(GoldDesign design) onToggleFavorite;
   final bool showShopName;
+
+  /// Prefix for the image Hero tag. Must be unique per visible grid because
+  /// the tab shell keeps every grid mounted in an IndexedStack.
+  final String? heroTagPrefix;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +53,9 @@ class DesignGrid extends StatelessWidget {
               onTap: () => onTapDesign(design),
               onFavorite: () => onToggleFavorite(design),
               showShopName: showShopName,
+              heroTag: heroTagPrefix == null
+                  ? null
+                  : '${heroTagPrefix}_${design.id}',
             );
           },
         );
